@@ -43,4 +43,19 @@ public class GlobalExceptionHandler {
         log.error("系统异常", e);
         return Result.error(ResultCode.SYSTEM_ERROR);
     }
+
+    /** 已登录但权限不足：返回 403，不暴露内部信息 */
+    @org.springframework.web.bind.annotation.ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.FORBIDDEN)
+    public Result<Void> handleAccessDenied(Exception e) {
+        log.warn("权限不足：{}", e.getMessage());
+        return Result.error(ResultCode.FORBIDDEN);
+    }
+
+    /** 认证失败：返回 401 */
+    @org.springframework.web.bind.annotation.ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.UNAUTHORIZED)
+    public Result<Void> handleAuthentication(Exception e) {
+        return Result.error(ResultCode.UNAUTHORIZED);
+    }
 }
