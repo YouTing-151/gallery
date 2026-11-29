@@ -39,4 +39,58 @@
         LIMIT 1
     </select>
 
+    <sql id="pageWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (account LIKE CONCAT('%', #{keyword}, '%') OR nickname LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="role != null and role != ''">
+                AND role = #{role}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultMap="userResultMap">
+        SELECT <include refid="userColumns"/>
+        FROM `user`
+        <include refid="pageWhere"/>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM `user`
+        <include refid="pageWhere"/>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `user` (account, password, nickname, user_code, role, avatar, status)
+        VALUES (#{account}, #{password}, #{nickname}, #{userCode}, #{role}, #{avatar}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE `user`
+        SET nickname = #{nickname},
+            avatar = #{avatar},
+            status = #{status},
+            role = #{role},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateUserCode">
+        UPDATE `user` SET user_code = #{userCode} WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE `user` SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM `user` WHERE id = #{id}
+    </delete>
+
 </mapper>

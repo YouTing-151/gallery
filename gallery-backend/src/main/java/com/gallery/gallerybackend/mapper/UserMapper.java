@@ -3,6 +3,8 @@ package com.gallery.gallerybackend.mapper;
 import com.gallery.gallerybackend.entity.User;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 /**
  * 用户表 Mapper
  */
@@ -22,4 +24,45 @@ public interface UserMapper {
      * 按角色查询用户（单博主站点取唯一博主账号）
      */
     User selectByRole(@Param("role") String role);
+
+    /**
+     * 分页查询用户（账号/昵称关键词、角色、状态筛选）
+     */
+    List<User> selectPage(@Param("keyword") String keyword,
+                          @Param("role") String role,
+                          @Param("status") Integer status,
+                          @Param("offset") int offset,
+                          @Param("size") int size);
+
+    /**
+     * 统计符合条件的用户总数
+     */
+    int countPage(@Param("keyword") String keyword,
+                  @Param("role") String role,
+                  @Param("status") Integer status);
+
+    /**
+     * 新增用户
+     */
+    int insert(User user);
+
+    /**
+     * 更新用户基本信息（昵称、头像、状态、主角色）
+     */
+    int update(User user);
+
+    /**
+     * 修改用户身份编号
+     */
+    int updateUserCode(@Param("id") Long id, @Param("userCode") String userCode);
+
+    /**
+     * 修改用户状态（禁用/启用）
+     */
+    int updateStatus(@Param("id") Long id, @Param("status") Integer status);
+
+    /**
+     * 删除用户
+     */
+    int deleteById(@Param("id") Long id);
 }
