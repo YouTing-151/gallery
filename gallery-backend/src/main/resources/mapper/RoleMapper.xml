@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gallery.gallerybackend.mapper.RoleMapper">
+
+    <resultMap id="roleResultMap" type="com.gallery.gallerybackend.entity.Role">
+        <id column="id" property="id"/>
+        <result column="code" property="code"/>
+        <result column="name" property="name"/>
+        <result column="description" property="description"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="roleColumns">id, code, name, description, create_time, update_time</sql>
+
+    <select id="selectAll" resultMap="roleResultMap">
+        SELECT <include refid="roleColumns"/> FROM `role` ORDER BY id ASC
+    </select>
+
+    <select id="selectById" resultMap="roleResultMap">
+        SELECT <include refid="roleColumns"/> FROM `role` WHERE id = #{id}
+    </select>
+
+    <select id="selectByCode" resultMap="roleResultMap">
+        SELECT <include refid="roleColumns"/> FROM `role` WHERE code = #{code}
+    </select>
+
+    <select id="selectRoleCodesByUserId" resultType="java.lang.String">
+        SELECT r.code
+        FROM user_role ur
+        INNER JOIN `role` r ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId}
+        ORDER BY r.id ASC
+    </select>
+
+    <select id="selectByUserId" resultMap="roleResultMap">
+        SELECT r.id, r.code, r.name, r.description, r.create_time, r.update_time
+        FROM `role` r
+        INNER JOIN user_role ur ON ur.role_id = r.id
+        WHERE ur.user_id = #{userId}
+        ORDER BY r.id ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `role` (code, name, description)
+        VALUES (#{code}, #{name}, #{description})
+    </insert>
+
+    <update id="update">
+        UPDATE `role`
+        SET name = #{name}, description = #{description}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM `role` WHERE id = #{id}
+    </delete>
+
+    <select id="countUserByRoleId" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM user_role WHERE role_id = #{roleId}
+    </select>
+</mapper>

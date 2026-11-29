@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gallery.gallerybackend.mapper.PermissionMapper">
+
+    <resultMap id="permissionResultMap" type="com.gallery.gallerybackend.entity.Permission">
+        <id column="id" property="id"/>
+        <result column="code" property="code"/>
+        <result column="name" property="name"/>
+        <result column="module" property="module"/>
+        <result column="description" property="description"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <select id="selectAll" resultMap="permissionResultMap">
+        SELECT id, code, name, module, description, create_time
+        FROM `permission`
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectCodesByUserId" resultType="java.lang.String">
+        SELECT DISTINCT p.code
+        FROM user_role ur
+        INNER JOIN role_permission rp ON rp.role_id = ur.role_id
+        INNER JOIN `permission` p ON p.id = rp.permission_id
+        WHERE ur.user_id = #{userId}
+        ORDER BY p.code ASC
+    </select>
+
+    <select id="selectCodesByRoleId" resultType="java.lang.String">
+        SELECT DISTINCT p.code
+        FROM role_permission rp
+        INNER JOIN `permission` p ON p.id = rp.permission_id
+        WHERE rp.role_id = #{roleId}
+        ORDER BY p.code ASC
+    </select>
+
+    <select id="selectByRoleId" resultMap="permissionResultMap">
+        SELECT p.id, p.code, p.name, p.module, p.description, p.create_time
+        FROM role_permission rp
+        INNER JOIN `permission` p ON p.id = rp.permission_id
+        WHERE rp.role_id = #{roleId}
+        ORDER BY p.id ASC
+    </select>
+
+    <select id="selectByCode" resultMap="permissionResultMap">
+        SELECT id, code, name, module, description, create_time
+        FROM `permission`
+        WHERE code = #{code}
+    </select>
+</mapper>
