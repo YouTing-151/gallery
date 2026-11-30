@@ -6,37 +6,54 @@
 
 | 姓名 | 学号 | 负责模块 | 主要文件 / 目录 | 贡献比例 |
 |---|---|---|---|---|
-| 应杭夏 | 24219111218 | RBAC 权限体系（角色/权限/用户管理、JWT 登录、令牌黑名单）、商城域（商品/地址/订单/通知/打赏/文件上传）、单元测试、Vue 3 前端 | gallery-backend/src/main/java/.../security、service、controller、src/test、gallery-frontend | 50% |
-| 队友姓名 | 队友学号 | 登录认证、博主主页、合集、作品、点赞收藏、评论 | controller/AuthController.java、controller/ProfileController.java、controller/CollectionController.java、controller/WorkController.java、controller/CommentController.java | 50% |
+| 应杭夏 | 24219111218 | RBAC 权限体系（角色/权限/用户管理、JWT 登录、令牌黑名单）、商城域（商品/地址/订单/通知/打赏/文件上传）、单元测试与覆盖率、Vue 3 前端全部页面、文档 | `gallery-backend/src/main/java/.../{security,service,controller,mapper,dto}`、`gallery-backend/src/test`、`gallery-frontend/`、`docs/` | 50% |
+| 队友姓名 | 队友学号 | 登录认证、博主主页、合集、作品、点赞收藏、评论 | `controller/AuthController.java`、`controller/ProfileController.java`、`controller/CollectionController.java`、`controller/WorkController.java`、`controller/CommentController.java` | 50% |
 
 > 两人按 1:1 分工，后端业务代码与单元测试均有各自提交；提交记录可在 Git 历史中按作者核对。
 
+## 功能概览
+
+- 游客/访客：浏览作品与合集、点赞收藏、评论、下单购买、给博主打赏
+- 博主：管理作品与合集、维护小店商品、发货、查看打赏与通知
+- 管理员：用户与角色权限维护、商品运营、站点通知发布、订单发货
+- 客服：改价改库存、订单发货、处理咨询
+
 ## 技术栈
 
-- 后端：Java 17、Spring Boot 3.4.4、MyBatis、MySQL 8、Maven、Lombok、BCrypt 密码加密
-- 前端：Vue3（`gallery-frontend/`，由应杭夏开发中）
+- 后端：Java 17、Spring Boot 3.4.4、Spring Security + JWT、MyBatis、MySQL 8、Maven、Lombok、BCrypt
+- 前端：Vue 3、Vite 5、Pinia、Vue Router 4、Axios、Element Plus
+- 测试：JUnit 5、Mockito、H2、JaCoCo（`mvn test` 全绿，覆盖率报告在 `target/site/jacoco/index.html`）
 
 ## 目录结构
 
 ```
 gallery/
-├── gallery-backend/            后端 Spring Boot 工程
-│   ├── sql/                    建表脚本 schema.sql 与种子数据 data.sql
-│   └── src/main/java/com/gallery/gallerybackend/
-│       ├── common/             统一返回 Result、业务异常、全局异常、角色常量
-│       ├── controller/         接口层
-│       ├── service/            业务层（接口 + impl）
-│       ├── mapper/             MyBatis 数据访问层
-│       ├── entity/             数据库实体类
-│       ├── dto/                请求 / 响应对象
-│       └── util/               工具类（密码加密）
-└── gallery-frontend/           前端工程（待开发）
+├── gallery-backend/                后端 Spring Boot 工程
+│   ├── sql/                        schema.sql / schema_rbac.sql / data.sql
+│   ├── src/main/java/com/gallery/gallerybackend/
+│   │   ├── common/                 统一返回 Result、业务异常、全局异常
+│   │   ├── config/                 安全配置、Web 静态资源映射
+│   │   ├── controller/             接口层（19 个控制器）
+│   │   ├── service/                业务层（接口 + impl）
+│   │   ├── mapper/                MyBatis 数据访问层
+│   │   ├── entity/ dto/           实体与请求响应对象
+│   │   └── security/               JWT、登录用户、权限判定
+│   └── src/test/                   单元测试（各模块 Mockito 用例）
+├── gallery-frontend/               前端 Vue 3 工程
+│   ├── index.html  vite.config.js  package.json
+│   └── src/
+│       ├── api/                    axios 封装与各模块接口
+│       ├── stores/                 用户登录状态（Pinia）
+│       ├── router/                 路由与守卫
+│       └── views/                  登录、主页、作品、合集、小店、订单、地址、后台 5 页
+└── docs/                           架构设计、接口文档、拆分清单、队友任务清单、AI 提示词记录
 ```
 
 ## 数据库
 
 - 库名：`gallery_db`，本地连接 `localhost:3306`，账号 `root` / 密码 `123456`
-- 初始化顺序：先执行 `sql/schema.sql` 建库建表，再执行 `sql/data.sql` 写入演示数据
+- 初始化顺序：`sql/schema.sql` → `sql/schema_rbac.sql` → `sql/data.sql`
+- 共 17 张表：业务 12 张 + RBAC 5 张（role / permission / user_role / role_permission / token_blacklist）
 - 演示账号（密码明文均为 `123456`）：
 
 | 账号 | 角色 | 昵称 | 身份编号 |
@@ -48,10 +65,12 @@ gallery/
 
 ## 本地运行
 
-- 环境：JDK 17、MySQL 8、Maven Wrapper（无需单独安装 Maven）
-- 后端：进入 `gallery-backend/`，执行 `./mvnw spring-boot:run`，端口 `8080`
+后端（端口 8080）：
 
-## 后端开发进度与分工清单
+```bash
+cd gallery-backend
+./mvnw spring-boot:run          # 或 mvn package 后 java -jar target/gallery-backend-0.0.1-SNAPSHOT.jar
+```
 
 > 双人协作，按下表分工；每一条都能在 Git 历史里按作者筛出来核对。
 
@@ -67,8 +86,11 @@ gallery/
 | 商品管理 | 分页搜索、详情、上下架、改价改库存 | `/api/goods` 系列 |
 | 收货地址 | 地址增删改查、默认地址、水平越权防护 | `/api/addresses` 系列 |
 | 订单 | 下单事务扣库存防超卖、状态流转条件更新防并发覆盖 | `/api/orders` 系列 |
-| 单元测试 | 上列模块的 Mockito 单测（Auth / JwtUtil / Permission / Address / Goods / Order / Role / UserAdmin / User） | — |
-| 前端 | Vue3 前端（`gallery-frontend/`，进行中） | — |
+| 站点通知 | 管理员发布 / 删除、全员查看、分页搜索 | `/api/notices` 系列 |
+| 打赏 | 打赏对象由服务端按角色解析、禁止自赏、金额校验、博主查总额 | `/api/rewards` 系列 |
+| 文件上传 | 类型白名单、5MB 上限、防路径穿越、静态资源映射 | `POST /api/files/upload` |
+| 单元测试 | 上列模块的 Mockito 单测 | — |
+| 前端 | Vue 3 前端全部页面（`gallery-frontend/`） | — |
 
 ### YouTing-151 负责
 
@@ -85,18 +107,56 @@ gallery/
 | 收藏 | 与点赞对称 + 我的收藏列表 | `/api/works/{id}/collect`、`GET /api/works/collected` |
 | 评论 | 分页（联表带昵称头像）、空白内容拒绝、作者自删 / 管理员凭 `comment:delete` 删任意 | `/api/works/{id}/comments`、`DELETE /api/comments/{id}` |
 
-### 📋 待开发
+前端（端口 5173，已配置 `/api` 与 `/uploads` 代理到 8080）：
 
-| 模块 | 主要内容 |
+```bash
+cd gallery-frontend
+npm install
+npm run dev                     # 浏览器打开 http://localhost:5173
+```
+
+测试与覆盖率：
+
+```bash
+cd gallery-backend
+mvn test                        # 报告：target/site/jacoco/index.html
+```
+
+## 文档索引
+
+| 文档 | 内容 |
 |---|---|
-| 站点通知 | 管理员发布通知、通知列表 |
-| 打赏 | 用户对博主打赏记录 |
-| 文件上传 | 头像、作品资源、商品封面上传 |
-| 前端页面 | 登录页、主页、作品详情、小店等（应杭夏进行中） |
+| [docs/架构设计.md](docs/架构设计.md) | 技术栈、分层架构图、ER 图、RBAC 矩阵、关键业务设计 |
+| [docs/接口文档.md](docs/接口文档.md) | 全部接口的方法、路径、入参、权限码 |
+| [docs/开发拆分清单.md](docs/开发拆分清单.md) | 核心项 22 批 + 附加分项 A1–A6 的提交规划 |
+| [docs/队友任务清单.md](docs/队友任务清单.md) | 队友模块的表结构、接口契约、业务规则与验收清单 |
+| [docs/AI提示词记录.md](docs/AI提示词记录.md) | 与 AI 协作的主要提示词、产出与排错记录 |
 
-### 测试现状
+## 开发进度
 
-后端单元测试共 **100 个**，`mvnw test` 全绿（应杭夏 68 个 + YouTing-151 新增 26 个 + 原骨架 1 个）。
+已完成（本仓库当前代码）：
+
+| 模块 | 内容 | 接口 |
+|---|---|---|
+| 工程骨架 | Spring Boot 3.4.4 工程、依赖、application.yml | — |
+| 数据库设计 | 17 张表 DDL + 演示种子数据 | — |
+| 通用基础设施 | 统一返回 `Result`、业务异常、全局异常（400/401/403） | — |
+| RBAC | 角色/权限/用户管理、角色权限矩阵维护 | `/api/admin/**` |
+| 登录认证 | JWT 签发与校验、退出令牌黑名单、所选身份一致性校验 | `/api/auth/**` |
+| 博主主页 | 主页信息查询、头像/签名修改 | `/api/profile` |
+| 合集 | 无限嵌套树、父合集校验、防环、占用校验 | `/api/collections/**` |
+| 作品 | 分页筛选、类型白名单、点赞收藏状态回填 | `/api/works/**` |
+| 点赞 / 收藏 | 事务内计数、幂等、唯一键兜底、我的收藏列表 | `/api/works/{id}/like`、`/api/works/{id}/collect` |
+| 评论 | 分页查询、作者/管理员两种删除权限 | `/api/works/{id}/comments` |
+| 商品 | 增删改查、上下架、改价改库存 | `/api/goods/**` |
+| 收货地址 | CRUD、默认地址、归属校验 | `/api/addresses/**` |
+| 订单 | 下单原子扣库存、状态机流转、取消回补 | `/api/orders/**` |
+| 站点通知 | 发布 / 列表 / 删除 | `/api/notices/**` |
+| 打赏 | 打赏、记录、总额 | `/api/rewards/**` |
+| 文件上传 | 白名单、5MB 限制、防路径穿越、静态映射 | `/api/files/upload` |
+| 前端 | 登录、主页、作品详情、合集、小店、订单、地址、管理后台 | 全部页面可运行 |
+
+两人分工的代码均已合入主干，按作者筛选 Git 历史即可核对。
 
 ## 角色约定
 

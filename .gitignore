@@ -21,3 +21,8 @@ desktop.ini
 
 # 日志
 *.log
+
+# 前端依赖与构建产物
+node_modules/
+dist/
+.vite/

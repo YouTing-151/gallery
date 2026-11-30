@@ -1,0 +1,93 @@
+import request from './request'
+
+// 认证：登录返回 { token, id, nickname, role, roles, permissions ... }
+export const authApi = {
+  login: (data) => request.post('/auth/login', data),
+  register: (data) => request.post('/auth/register', data),
+  logout: () => request.post('/auth/logout'),
+  me: () => request.get('/auth/me'),
+  profile: () => request.get('/profile'),
+  updateProfile: (data) => request.put('/profile', data)
+}
+
+// 用户与角色（管理员）
+export const userApi = {
+  page: (params) => request.get('/admin/users', { params }),
+  detail: (id) => request.get(`/admin/users/${id}`),
+  create: (data) => request.post('/admin/users', data),
+  update: (id, data) => request.put(`/admin/users/${id}`, data),
+  updateStatus: (id, status) => request.put(`/admin/users/${id}/status`, { status }),
+  updateRoles: (id, roleCodes) => request.put(`/admin/users/${id}/roles`, { roleCodes }),
+  remove: (id) => request.delete(`/admin/users/${id}`)
+}
+
+export const roleApi = {
+  list: () => request.get('/admin/roles'),
+  permissionsAll: () => request.get('/admin/roles/permissions'),
+  updatePermissions: (id, permissionCodes) => request.put(`/admin/roles/${id}/permissions`, { permissionCodes })
+}
+
+// 商品
+export const goodsApi = {
+  page: (params) => request.get('/goods', { params }),
+  detail: (id) => request.get(`/goods/${id}`),
+  create: (data) => request.post('/goods', data),
+  update: (id, data) => request.put(`/goods/${id}`, data),
+  remove: (id) => request.delete(`/goods/${id}`),
+  changeStatus: (id, status) => request.put(`/goods/${id}/status`, { status }),
+  changeStock: (id, price, stock) => request.put(`/goods/${id}/stock`, { price, stock })
+}
+
+// 收货地址
+export const addressApi = {
+  list: () => request.get('/addresses'),
+  create: (data) => request.post('/addresses', data),
+  update: (id, data) => request.put(`/addresses/${id}`, data),
+  remove: (id) => request.delete(`/addresses/${id}`),
+  setDefault: (id) => request.put(`/addresses/${id}/default`)
+}
+
+// 订单（支付/发货/收货/取消都是 PUT）
+export const orderApi = {
+  page: (params) => request.get('/orders', { params }),
+  detail: (id) => request.get(`/orders/${id}`),
+  create: (data) => request.post('/orders', data),
+  pay: (id) => request.put(`/orders/${id}/pay`),
+  ship: (id) => request.put(`/orders/${id}/ship`),
+  complete: (id) => request.put(`/orders/${id}/complete`),
+  cancel: (id) => request.put(`/orders/${id}/cancel`)
+}
+
+// 通知
+export const noticeApi = {
+  page: (params) => request.get('/notices', { params }),
+  create: (data) => request.post('/notices', data),
+  remove: (id) => request.delete(`/notices/${id}`)
+}
+
+// 打赏
+export const rewardApi = {
+  page: (params) => request.get('/rewards', { params }),
+  total: () => request.get('/rewards/total'),
+  create: (amount) => request.post('/rewards', { amount })
+}
+
+// 文件上传（图片白名单）
+export const fileApi = {
+  upload: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request.post('/files/upload', form, { headers: { 'Content-Type': 'multipart/form-data' } })
+  }
+}
+
+// 作品与合集：队友负责的接口，后端未实现时前端展示空态
+export const workApi = {
+  page: (params) => request.get('/works', { params }),
+  detail: (id) => request.get(`/works/${id}`),
+  like: (id) => request.post(`/works/${id}/like`),
+  collect: (id) => request.post(`/works/${id}/collect`)
+}
+export const collectionApi = {
+  page: (params) => request.get('/collections', { params })
+}
