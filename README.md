@@ -22,7 +22,7 @@
 
 - 后端：Java 17、Spring Boot 3.4.4、Spring Security + JWT、MyBatis、MySQL 8、Maven、Lombok、BCrypt
 - 前端：Vue 3、Vite 5、Pinia、Vue Router 4、Axios、Element Plus
-- 测试：JUnit 5、Mockito、H2、JaCoCo（`mvn test` 全绿，覆盖率报告在 `target/site/jacoco/index.html`）
+- 测试：JUnit 5、Mockito、H2、JaCoCo（当前 117 个用例全绿，指令覆盖率 71%，报告在 `target/site/jacoco/index.html`）
 
 ## 目录结构
 
