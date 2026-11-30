@@ -1,11 +1,14 @@
 package com.gallery.gallerybackend.common;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
  * 全局异常处理：把异常统一转成 Result 结构返回
@@ -23,6 +26,7 @@ public class GlobalExceptionHandler {
 
     /** @RequestBody 参数校验失败 */
     @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleValidException(MethodArgumentNotValidException e) {
         FieldError fieldError = e.getBindingResult().getFieldError();
         String message = fieldError == null ? ResultCode.PARAM_ERROR.getMessage() : fieldError.getDefaultMessage();
@@ -31,10 +35,19 @@ public class GlobalExceptionHandler {
 
     /** 表单参数校验失败 */
     @ExceptionHandler(BindException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleBindException(BindException e) {
         FieldError fieldError = e.getBindingResult().getFieldError();
         String message = fieldError == null ? ResultCode.PARAM_ERROR.getMessage() : fieldError.getDefaultMessage();
         return Result.error(ResultCode.PARAM_ERROR.getCode(), message);
+    }
+
+    /** 路径参数 / 查询参数类型不匹配：HTTP 400 */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        log.warn("参数类型错误：{}={}", e.getName(), e.getValue());
+        return Result.error(ResultCode.PARAM_ERROR.getCode(), "参数 " + e.getName() + " 类型不正确");
     }
 
     /** 兜底未知异常 */
