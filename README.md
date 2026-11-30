@@ -2,6 +2,15 @@
 
 单博主个人画廊站点：作品 / 合集展示、点赞收藏评论、小店商品与订单，支持博主、管理员、客服、普通用户四类角色。
 
+## 团队与分工表
+
+| 姓名 | 学号 | 负责模块 | 主要文件 / 目录 | 贡献比例 |
+|---|---|---|---|---|
+| 应杭夏 | 24219111218 | RBAC 权限体系（角色/权限/用户管理、JWT 登录、令牌黑名单）、商城域（商品/地址/订单/通知/打赏/文件上传）、单元测试、Vue 3 前端 | gallery-backend/src/main/java/.../security、service、controller、src/test、gallery-frontend | 50% |
+| 队友姓名 | 队友学号 | 登录认证、博主主页、合集、作品、点赞收藏、评论 | controller/AuthController.java、controller/ProfileController.java、controller/CollectionController.java、controller/WorkController.java、controller/CommentController.java | 50% |
+
+> 两人按 1:1 分工，后端业务代码与单元测试均有各自提交；提交记录可在 Git 历史中按作者核对。
+
 ## 技术栈
 
 - 后端：Java 17、Spring Boot 3.4.4、MyBatis、MySQL 8、Maven、Lombok、BCrypt 密码加密

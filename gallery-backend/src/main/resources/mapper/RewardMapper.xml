@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gallery.gallerybackend.mapper.RewardMapper">
+
+    <resultMap id="rewardResultMap" type="com.gallery.gallerybackend.entity.Reward">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="blogger_id" property="bloggerId"/>
+        <result column="amount" property="amount"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="rewardColumns">
+        id, user_id, blogger_id, amount, create_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO reward (user_id, blogger_id, amount) VALUES (#{userId}, #{bloggerId}, #{amount})
+    </insert>
+
+    <select id="selectPage" resultMap="rewardResultMap">
+        SELECT <include refid="rewardColumns"/> FROM reward
+        <where>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+            <if test="bloggerId != null">
+                AND blogger_id = #{bloggerId}
+            </if>
+        </where>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM reward
+        <where>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+            <if test="bloggerId != null">
+                AND blogger_id = #{bloggerId}
+            </if>
+        </where>
+    </select>
+
+    <select id="sumAmountByBlogger" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) FROM reward WHERE blogger_id = #{bloggerId}
+    </select>
+</mapper>
