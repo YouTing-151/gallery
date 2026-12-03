@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gallery.gallerybackend.mapper.WorkMapper">
+
+    <resultMap id="workResultMap" type="com.gallery.gallerybackend.entity.Work">
+        <id column="id" property="id"/>
+        <result column="collection_id" property="collectionId"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="type" property="type"/>
+        <result column="cover_url" property="coverUrl"/>
+        <result column="resource_url" property="resourceUrl"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="collect_count" property="collectCount"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="workColumns">
+        id, collection_id, title, content, type, cover_url, resource_url,
+        like_count, collect_count, create_time, update_time
+    </sql>
+
+    <sql id="pageWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND title LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="collectionId != null">
+                AND collection_id = #{collectionId}
+            </if>
+            <if test="type != null and type != ''">
+                AND type = #{type}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultMap="workResultMap">
+        SELECT <include refid="workColumns"/> FROM work
+        <include refid="pageWhere"/>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM work <include refid="pageWhere"/>
+    </select>
+
+    <select id="selectById" resultMap="workResultMap">
+        SELECT <include refid="workColumns"/> FROM work WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO work (collection_id, title, content, type, cover_url, resource_url,
+                          like_count, collect_count)
+        VALUES (#{collectionId}, #{title}, #{content}, #{type}, #{coverUrl}, #{resourceUrl},
+                #{likeCount}, #{collectCount})
+    </insert>
+
+    <update id="update">
+        UPDATE work
+        SET collection_id = #{collectionId}, title = #{title}, content = #{content},
+            type = #{type}, cover_url = #{coverUrl}, resource_url = #{resourceUrl},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM work WHERE id = #{id}
+    </delete>
+
+    <select id="countLike" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM user_like WHERE user_id = #{userId} AND work_id = #{workId}
+    </select>
+
+    <select id="selectLikedWorkIds" resultType="java.lang.Long">
+        SELECT work_id FROM user_like
+        WHERE user_id = #{userId}
+        AND work_id IN
+        <foreach collection="workIds" item="wid" open="(" separator="," close=")">
+            #{wid}
+        </foreach>
+    </select>
+
+    <select id="countCollect" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM user_collect WHERE user_id = #{userId} AND work_id = #{workId}
+    </select>
+
+    <select id="selectCollectedWorkIds" resultType="java.lang.Long">
+        SELECT work_id FROM user_collect
+        WHERE user_id = #{userId}
+        AND work_id IN
+        <foreach collection="workIds" item="wid" open="(" separator="," close=")">
+            #{wid}
+        </foreach>
+    </select>
+
+    <update id="increaseLikeCount">
+        UPDATE work SET like_count = like_count + 1, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="decreaseLikeCount">
+        UPDATE work SET like_count = GREATEST(like_count - 1, 0), update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="increaseCollectCount">
+        UPDATE work SET collect_count = collect_count + 1, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="decreaseCollectCount">
+        UPDATE work SET collect_count = GREATEST(collect_count - 1, 0), update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="selectCollectedWorks" resultMap="workResultMap">
+        SELECT w.id, w.collection_id, w.title, w.content, w.type, w.cover_url, w.resource_url,
+               w.like_count, w.collect_count, w.create_time, w.update_time
+        FROM user_collect c
+        JOIN work w ON w.id = c.work_id
+        WHERE c.user_id = #{userId}
+        ORDER BY c.create_time DESC
+    </select>
+</mapper>
