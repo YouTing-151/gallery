@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gallery.gallerybackend.mapper.CommentMapper">
+
+    <resultMap id="commentResultMap" type="com.gallery.gallerybackend.entity.Comment">
+        <id column="id" property="id"/>
+        <result column="work_id" property="workId"/>
+        <result column="user_id" property="userId"/>
+        <result column="content" property="content"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="selectPageByWorkId" resultType="com.gallery.gallerybackend.dto.CommentVO">
+        SELECT c.id              AS id,
+               c.work_id         AS workId,
+               c.user_id         AS userId,
+               c.content         AS content,
+               c.create_time     AS createTime,
+               u.nickname        AS nickname,
+               u.avatar          AS avatar
+        FROM comment c
+        LEFT JOIN `user` u ON u.id = c.user_id
+        WHERE c.work_id = #{workId}
+        ORDER BY c.create_time DESC, c.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countByWorkId" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM comment WHERE work_id = #{workId}
+    </select>
+
+    <select id="selectById" resultMap="commentResultMap">
+        SELECT id, work_id, user_id, content, create_time, update_time
+        FROM comment WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO comment (work_id, user_id, content) VALUES (#{workId}, #{userId}, #{content})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM comment WHERE id = #{id}
+    </delete>
+</mapper>
