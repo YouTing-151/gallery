@@ -24,3 +24,121 @@ POST http://localhost:8080/api/auth/login
 Content-Type: application/json
 
 {"account":"user01","password":"000000","role":"user"}
+
+### ==================== 合集 / 作品 / 点赞 / 收藏 / 评论 ====================
+### 下面的接口都需要登录后拿到的 token，以请求头形式带上：
+### Authorization: Bearer <登录返回的 data.token>
+### 示例先以博主 blogger01 的 token 为准（权限最全）
+
+### 合集：树形列表（含 children）
+GET http://localhost:8080/api/collections
+Authorization: Bearer {{token}}
+
+### 合集：扁平列表
+GET http://localhost:8080/api/collections?tree=false
+Authorization: Bearer {{token}}
+
+### 合集：新增一级合集
+POST http://localhost:8080/api/collections
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":"风景照","parentId":0,"sort":1}
+
+### 合集：新增子合集（parentId 填已存在的合集ID）
+POST http://localhost:8080/api/collections
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":"四季","parentId":1,"sort":2}
+
+### 反例：父合集不存在（应返回 400 父合集不存在）
+POST http://localhost:8080/api/collections
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":"孤儿合集","parentId":999,"sort":0}
+
+### 合集：修改（把 parentId 设成自己会被拒绝，防环）
+PUT http://localhost:8080/api/collections/4
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":"风景照改","parentId":0,"sort":5}
+
+### 反例：删除还有子合集或作品的合集（应返回 400 请先删除…）
+DELETE http://localhost:8080/api/collections/1
+Authorization: Bearer {{token}}
+
+### 合集：删除空合集
+DELETE http://localhost:8080/api/collections/4
+Authorization: Bearer {{token}}
+
+### 作品：分页（关键词 + 合集 + 类型）
+GET http://localhost:8080/api/works?page=1&size=10&keyword=窗边&collectionId=2&type=image
+Authorization: Bearer {{token}}
+
+### 作品：详情（liked / collected 反映当前登录用户状态）
+GET http://localhost:8080/api/works/1
+Authorization: Bearer {{token}}
+
+### 作品：新增
+POST http://localhost:8080/api/works
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"collectionId":2,"title":"夏日海边","content":"傍晚在礁石上拍的","type":"image","coverUrl":"https://img.example.com/w1.jpg","resourceUrl":"https://img.example.com/w1-full.jpg"}
+
+### 反例：作品类型只能是 image/video/audio（pdf 应返回 400）
+POST http://localhost:8080/api/works
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"title":"坏类型","type":"pdf"}
+
+### 作品：修改
+PUT http://localhost:8080/api/works/3
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"collectionId":2,"title":"夏日海边（改）","content":"重写简介","type":"image"}
+
+### 作品：删除
+DELETE http://localhost:8080/api/works/3
+Authorization: Bearer {{token}}
+
+### 点赞：点赞（重复调用不会重复加计数）
+POST http://localhost:8080/api/works/1/like
+Authorization: Bearer {{token}}
+
+### 点赞：取消（未点赞时调用幂等成功，计数不会为负）
+DELETE http://localhost:8080/api/works/1/like
+Authorization: Bearer {{token}}
+
+### 收藏：收藏（重复调用不会重复加计数）
+POST http://localhost:8080/api/works/1/collect
+Authorization: Bearer {{token}}
+
+### 收藏：取消
+DELETE http://localhost:8080/api/works/1/collect
+Authorization: Bearer {{token}}
+
+### 收藏：我的收藏列表
+GET http://localhost:8080/api/works/collected
+Authorization: Bearer {{token}}
+
+### 评论：某作品的评论分页
+GET http://localhost:8080/api/works/1/comments?page=1&size=10
+Authorization: Bearer {{token}}
+
+### 评论：发表（纯空格会被拒绝）
+POST http://localhost:8080/api/works/1/comments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"content":"这幅画的配色我很喜欢"}
+
+### 评论：删除
+### 作者本人可删自己的；管理员/博主凭 comment:delete 可删任意；普通用户删他人评论应返回 403
+DELETE http://localhost:8080/api/comments/1
+Authorization: Bearer {{token}}

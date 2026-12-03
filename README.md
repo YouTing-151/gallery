@@ -5,7 +5,7 @@
 ## 技术栈
 
 - 后端：Java 17、Spring Boot 3.4.4、MyBatis、MySQL 8、Maven、Lombok、BCrypt 密码加密
-- 前端：待开发（`gallery-frontend/`）
+- 前端：Vue3（`gallery-frontend/`，由应杭夏开发中）
 
 ## 目录结构
 
@@ -44,36 +44,50 @@ gallery/
 
 ## 后端开发进度与分工清单
 
-> 已完成部分的提交记录可在 Git 历史中查看（作者 YouTing-151）；后续模块按下表接手。
+> 双人协作，按下表分工；每一条都能在 Git 历史里按作者筛出来核对。
 
-### ✅ 已完成
+### 应杭夏（GitHub: gggit2026）负责
 
 | 模块 | 内容 | 接口 |
 |---|---|---|
-| 工程骨架 | Spring Boot 3.4.4 工程、依赖、application.yml 配置 | — |
-| 数据库设计 | 12 张表 DDL + 演示种子数据 | — |
-| 通用基础设施 | 统一返回 `Result`、业务异常、全局异常处理、角色常量 | — |
-| 实体层 | 12 张表对应实体类 | — |
-| 用户数据层 | UserMapper：按账号 / 主键 / 角色查询 | — |
-| 登录模块 | BCrypt 密码校验、账号状态校验、所选身份与账号角色一致性校验 | `POST /api/auth/login` |
-| 博主主页 | 查询主页信息、修改头像 / 背景图 / 签名 | `GET /api/profile`、`PUT /api/profile` |
+| Spring Security + JWT | 无状态认证，登录签发 token，退出登录进黑名单 | `POST /api/auth/logout` 等 |
+| 注册 | 普通用户注册 | `POST /api/auth/register` |
+| RBAC 权限体系 | `role` / `permission` / `user_role` / `role_permission` / `token_blacklist` 五张表 + 51 条权限编码，`@PreAuthorize("@perm.has(...)")` 接口级鉴权 | — |
+| 用户管理 | 用户分页、新增、改信息、启停用、分配角色、删除 | `/api/admin/users` 系列 |
+| 角色管理 | 角色增删改查、权限矩阵维护 | `/api/admin/roles` 系列 |
+| 商品管理 | 分页搜索、详情、上下架、改价改库存 | `/api/goods` 系列 |
+| 收货地址 | 地址增删改查、默认地址、水平越权防护 | `/api/addresses` 系列 |
+| 订单 | 下单事务扣库存防超卖、状态流转条件更新防并发覆盖 | `/api/orders` 系列 |
+| 单元测试 | 上列模块的 Mockito 单测（Auth / JwtUtil / Permission / Address / Goods / Order / Role / UserAdmin / User） | — |
+| 前端 | Vue3 前端（`gallery-frontend/`，进行中） | — |
 
-### 📋 待开发（队友可接手）
+### YouTing-151 负责
 
-| 模块 | 主要内容 | 预估接口 |
+| 模块 | 内容 | 接口 |
 |---|---|---|
-| 合集管理 | 嵌套合集树形结构、增删改查 | 合集列表 / 新增 / 修改 / 删除 |
-| 作品管理 | 作品上传、列表、详情、按合集筛选 | 作品列表 / 详情 / 新增 / 删除 |
-| 点赞收藏 | 点赞 / 取消点赞、收藏 / 取消收藏，防重复 | 点赞、收藏相关接口 |
-| 评论 | 评论列表、发表、删除（管理员可删违规评论） | 评论列表 / 发表 / 删除 |
-| 商品管理 | 商品列表、详情、上下架、改价改库存 | 商品列表 / 详情 / 新增 / 修改 |
-| 收货地址 | 地址增删改查、默认地址 | 地址 CRUD |
-| 订单 | 下单、扣库存、订单列表 | 创建订单 / 订单列表 |
-| 站点通知 | 管理员发布通知、通知列表 | 通知发布 / 列表 |
-| 打赏 | 用户对博主打赏记录 | 打赏、打赏记录 |
-| 权限控制 | 登录拦截器、角色访问校验 | 拦截器 / 注解 |
-| 文件上传 | 头像、作品资源、商品封面上传 | 文件上传接口 |
-| 前端页面 | 登录页、主页、作品详情、小店等页面 | — |
+| 工程骨架 / 数据库 | Spring Boot 3.4.4 工程、12 张表 DDL + 种子数据 | — |
+| 通用基础设施 | `Result`、`BusinessException`、`GlobalExceptionHandler`、`RoleConstant` | — |
+| 实体层 / 用户数据层 | 12 张表实体、UserMapper、BlogProfileMapper | — |
+| 登录（初版） | BCrypt 校验、状态校验、所选身份与账号角色一致 | `POST /api/auth/login` |
+| 博主主页 | 主页信息查询与修改 | `GET/PUT /api/profile` |
+| 合集管理 | 无限嵌套（`parent_id` 自关联）、树形返回、父合集校验、防环、删除占用校验 | `/api/collections` |
+| 作品管理 | 分页筛选（关键词 / 合集 / 类型）、类型白名单、合集归属校验、liked/collected 回填 | `/api/works` |
+| 点赞 | 插入记录与计数 +1 同事务、重复点赞幂等、唯一键冲突兜底、`GREATEST` 防负 | `POST/DELETE /api/works/{id}/like` |
+| 收藏 | 与点赞对称 + 我的收藏列表 | `/api/works/{id}/collect`、`GET /api/works/collected` |
+| 评论 | 分页（联表带昵称头像）、空白内容拒绝、作者自删 / 管理员凭 `comment:delete` 删任意 | `/api/works/{id}/comments`、`DELETE /api/comments/{id}` |
+
+### 📋 待开发
+
+| 模块 | 主要内容 |
+|---|---|
+| 站点通知 | 管理员发布通知、通知列表 |
+| 打赏 | 用户对博主打赏记录 |
+| 文件上传 | 头像、作品资源、商品封面上传 |
+| 前端页面 | 登录页、主页、作品详情、小店等（应杭夏进行中） |
+
+### 测试现状
+
+后端单元测试共 **100 个**，`mvnw test` 全绿（应杭夏 68 个 + YouTing-151 新增 26 个 + 原骨架 1 个）。
 
 ## 角色约定
 

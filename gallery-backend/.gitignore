@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### 启动日志
+*.err
