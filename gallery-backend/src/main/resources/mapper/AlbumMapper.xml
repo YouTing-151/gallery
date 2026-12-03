@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gallery.gallerybackend.mapper.AlbumMapper">
+
+    <resultMap id="albumResultMap" type="com.gallery.gallerybackend.entity.Album">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="sort" property="sort"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="albumColumns">
+        id, name, parent_id, `sort`, create_time, update_time
+    </sql>
+
+    <select id="selectAll" resultMap="albumResultMap">
+        SELECT <include refid="albumColumns"/> FROM collection
+        ORDER BY `sort` ASC, id ASC
+    </select>
+
+    <select id="selectById" resultMap="albumResultMap">
+        SELECT <include refid="albumColumns"/> FROM collection WHERE id = #{id}
+    </select>
+
+    <select id="countChildren" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM collection WHERE parent_id = #{parentId}
+    </select>
+
+    <select id="countWorks" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM work WHERE collection_id = #{collectionId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO collection (name, parent_id, `sort`)
+        VALUES (#{name}, #{parentId}, #{sort})
+    </insert>
+
+    <update id="update">
+        UPDATE collection
+        SET name = #{name}, parent_id = #{parentId}, `sort` = #{sort}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM collection WHERE id = #{id}
+    </delete>
+</mapper>
