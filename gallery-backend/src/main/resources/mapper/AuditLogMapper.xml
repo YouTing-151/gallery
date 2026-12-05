@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gallery.gallerybackend.mapper.AuditLogMapper">
+
+    <resultMap id="auditLogResultMap" type="com.gallery.gallerybackend.entity.AuditLog">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="account" property="account"/>
+        <result column="module" property="module"/>
+        <result column="action" property="action"/>
+        <result column="method" property="method"/>
+        <result column="params" property="params"/>
+        <result column="ip" property="ip"/>
+        <result column="success" property="success"/>
+        <result column="error_msg" property="errorMsg"/>
+        <result column="cost_ms" property="costMs"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="auditLogColumns">
+        id, user_id, account, module, action, method, params, ip, success, error_msg, cost_ms, create_time
+    </sql>
+
+    <sql id="pageWhere">
+        <where>
+            <if test="module != null and module != ''">
+                AND module LIKE CONCAT('%', #{module}, '%')
+            </if>
+            <if test="account != null and account != ''">
+                AND account LIKE CONCAT('%', #{account}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO audit_log (user_id, account, module, action, method, params, ip, success, error_msg, cost_ms, create_time)
+        VALUES (#{userId}, #{account}, #{module}, #{action}, #{method}, #{params}, #{ip},
+                #{success}, #{errorMsg}, #{costMs}, #{createTime})
+    </insert>
+
+    <select id="selectPage" resultMap="auditLogResultMap">
+        SELECT <include refid="auditLogColumns"/> FROM audit_log
+        <include refid="pageWhere"/>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM audit_log
+        <include refid="pageWhere"/>
+    </select>
+</mapper>

@@ -205,3 +205,25 @@ CREATE TABLE `reward` (
     PRIMARY KEY (`id`),
     KEY `idx_blogger_id` (`blogger_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='打赏记录表';
+
+-- ------------------------------------------------------------
+-- 13. 操作审计日志表（AOP 记录关键操作）
+-- ------------------------------------------------------------
+DROP TABLE IF EXISTS `audit_log`;
+CREATE TABLE `audit_log` (
+    `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `user_id`     BIGINT UNSIGNED          COMMENT '操作人ID，匿名操作为空',
+    `account`     VARCHAR(50)              COMMENT '操作人账号',
+    `module`      VARCHAR(50)     NOT NULL COMMENT '业务模块',
+    `action`      VARCHAR(100)    NOT NULL COMMENT '操作描述',
+    `method`      VARCHAR(200)             COMMENT '被记录的方法签名',
+    `params`      VARCHAR(500)             COMMENT '参数摘要（截断且脱敏密码）',
+    `ip`          VARCHAR(64)              COMMENT '来源IP',
+    `success`     TINYINT(1)      NOT NULL DEFAULT 1 COMMENT '是否成功',
+    `error_msg`   VARCHAR(200)             COMMENT '失败原因',
+    `cost_ms`     INT                      COMMENT '耗时毫秒',
+    `create_time` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_create_time` (`create_time`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='操作审计日志表';
