@@ -18,4 +18,10 @@ public class LoginRequest {
     /** 用户选择登录的身份：blogger/admin/service/user */
     @NotBlank(message = "请选择登录身份")
     private String role;
+
+    /** 图形验证码编号：开启验证码时必填 */
+    private String captchaId;
+
+    /** 图形验证码答案：开启验证码时必填 */
+    private String captchaCode;
 }

@@ -3,8 +3,11 @@ package com.gallery.gallerybackend.controller;
 import com.gallery.gallerybackend.common.BusinessException;
 import com.gallery.gallerybackend.common.GlobalExceptionHandler;
 import com.gallery.gallerybackend.common.ResultCode;
+import com.gallery.gallerybackend.config.CaptchaProperties;
+import com.gallery.gallerybackend.dto.CaptchaVO;
 import com.gallery.gallerybackend.dto.CurrentUserVO;
 import com.gallery.gallerybackend.dto.LoginResponse;
+import com.gallery.gallerybackend.service.CaptchaService;
 import com.gallery.gallerybackend.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,13 +40,21 @@ class AuthControllerTest {
     @Mock
     private UserService userService;
 
+    @Mock
+    private CaptchaService captchaService;
+
+    private CaptchaProperties captchaProperties;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
+        captchaProperties = new CaptchaProperties();
+        // 接口测试默认关闭验证码，避免每个用例都要先取一张图
+        captchaProperties.setEnabled(false);
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(userService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(userService, captchaService, captchaProperties))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .build();
@@ -114,5 +125,50 @@ class AuthControllerTest {
 
         mockMvc.perform(get("/api/auth/me"))
                 .andExpect(jsonPath("$.code").value(401));
+    }
+
+    @Test
+    @DisplayName("验证码接口返回编号、图片与有效期")
+    void captchaReturnsImage() throws Exception {
+        when(captchaService.generate())
+                .thenReturn(new CaptchaVO("cid123", "data:image/png;base64,AAAA", 120));
+
+        mockMvc.perform(get("/api/auth/captcha"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.captchaId").value("cid123"))
+                .andExpect(jsonPath("$.data.expireSeconds").value(120));
+    }
+
+    @Test
+    @DisplayName("开启验证码后，答案错误直接 400，不进入登录业务")
+    void loginRejectedWhenCaptchaWrong() throws Exception {
+        captchaProperties.setEnabled(true);
+        when(captchaService.verify("cid123", "7")).thenReturn(false);
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"account\":\"blogger01\",\"password\":\"123456\",\"role\":\"blogger\","
+                                + "\"captchaId\":\"cid123\",\"captchaCode\":\"7\"}"))
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("验证码错误或已过期，请刷新后重试"));
+        verify(userService, org.mockito.Mockito.never()).login(any());
+    }
+
+    @Test
+    @DisplayName("开启验证码后，答案正确才进入登录业务")
+    void loginPassesWhenCaptchaCorrect() throws Exception {
+        captchaProperties.setEnabled(true);
+        when(captchaService.verify("cid123", "7")).thenReturn(true);
+        LoginResponse response = new LoginResponse(1L, "blogger01", "听雨", "BG10001", "blogger",
+                null, "mock-token", List.of("blogger"), List.of("auth:me"));
+        when(userService.login(any())).thenReturn(response);
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"account\":\"blogger01\",\"password\":\"123456\",\"role\":\"blogger\","
+                                + "\"captchaId\":\"cid123\",\"captchaCode\":\"7\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.token").value("mock-token"));
     }
 }

@@ -24,4 +24,10 @@ public class RegisterRequest {
     @NotBlank(message = "昵称不能为空")
     @Size(min = 2, max = 20, message = "昵称长度需在 2-20 位之间")
     private String nickname;
+
+    /** 图形验证码编号：开启验证码时必填 */
+    private String captchaId;
+
+    /** 图形验证码答案：开启验证码时必填 */
+    private String captchaCode;
 }
