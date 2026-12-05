@@ -42,3 +42,8 @@ gallery:
     fail-limit: 5
     # 锁定时长（分钟），到期自动解锁
     lock-minutes: 15
+  captcha:
+    # 是否强制校验图形验证码（登录/注册）
+    enabled: true
+    # 验证码有效期（秒）
+    expire-seconds: 120
