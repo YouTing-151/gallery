@@ -19,6 +19,7 @@ import com.gallery.gallerybackend.security.JwtUtil;
 import com.gallery.gallerybackend.security.LoginUser;
 import com.gallery.gallerybackend.security.SecurityUtils;
 import com.gallery.gallerybackend.security.TokenUtil;
+import com.gallery.gallerybackend.service.LoginAttemptService;
 import com.gallery.gallerybackend.service.UserService;
 import com.gallery.gallerybackend.util.PasswordUtil;
 import io.jsonwebtoken.Claims;
@@ -50,18 +51,22 @@ public class UserServiceImpl implements UserService {
 
     private final JwtUtil jwtUtil;
 
+    private final LoginAttemptService loginAttemptService;
+
     public UserServiceImpl(UserMapper userMapper,
                            RoleMapper roleMapper,
                            PermissionMapper permissionMapper,
                            UserRoleMapper userRoleMapper,
                            TokenBlacklistMapper tokenBlacklistMapper,
-                           JwtUtil jwtUtil) {
+                           JwtUtil jwtUtil,
+                           LoginAttemptService loginAttemptService) {
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.permissionMapper = permissionMapper;
         this.userRoleMapper = userRoleMapper;
         this.tokenBlacklistMapper = tokenBlacklistMapper;
         this.jwtUtil = jwtUtil;
+        this.loginAttemptService = loginAttemptService;
     }
 
     @Override
@@ -95,15 +100,20 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public LoginResponse login(LoginRequest request) {
+        // 0. 锁定期内直接拒绝：不查库、不校验密码，避免继续撞库
+        if (loginAttemptService.isLocked(request.getAccount())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, lockMessage(request.getAccount()));
+        }
+
         // 1. 按账号查询用户
         User user = userMapper.selectByAccount(request.getAccount());
         if (user == null) {
-            throw new BusinessException(ResultCode.UNAUTHORIZED, "账号或密码错误");
+            throw new BusinessException(ResultCode.UNAUTHORIZED, failMessage(request.getAccount()));
         }
 
-        // 2. 校验密码（BCrypt）
+        // 2. 校验密码（BCrypt），失败计入锁定策略
         if (!PasswordUtil.matches(request.getPassword(), user.getPassword())) {
-            throw new BusinessException(ResultCode.UNAUTHORIZED, "账号或密码错误");
+            throw new BusinessException(ResultCode.UNAUTHORIZED, failMessage(request.getAccount()));
         }
 
         // 3. 校验账号状态（是否被禁用/拉黑）
@@ -116,7 +126,8 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ResultCode.UNAUTHORIZED, "选择的身份与账号不符");
         }
 
-        // 5. 签发 JWT，并返回角色与权限清单供前端使用
+        // 5. 登录成功：清空失败计数，签发 JWT，并返回角色与权限清单供前端使用
+        loginAttemptService.clear(request.getAccount());
         String token = jwtUtil.generate(user.getId(), user.getAccount(), user.getRole());
         List<String> roles = roleMapper.selectRoleCodesByUserId(user.getId());
         if (roles.isEmpty()) {
@@ -168,5 +179,25 @@ public class UserServiceImpl implements UserService {
         vo.setRoles(loginUser.getRoles() == null ? List.of() : loginUser.getRoles());
         vo.setPermissions(loginUser.getPermissions());
         return vo;
+    }
+
+    /**
+     * 记录一次凭证失败；若本次达到上限则抛出锁定提示，否则保持统一错误文案不泄露账号是否存在
+     */
+    private String failMessage(String account) {
+        loginAttemptService.recordFailure(account);
+        if (loginAttemptService.isLocked(account)) {
+            throw new BusinessException(ResultCode.FORBIDDEN, lockMessage(account));
+        }
+        return "账号或密码错误";
+    }
+
+    /**
+     * 锁定提示：把剩余秒数向上取整成分钟，前端可直接提示用户
+     */
+    private String lockMessage(String account) {
+        long remainSeconds = loginAttemptService.lockRemainSeconds(account);
+        long remainMinutes = Math.max(1, (remainSeconds + 59) / 60);
+        return "登录失败次数过多，账号已锁定，请 " + remainMinutes + " 分钟后再试";
     }
 }

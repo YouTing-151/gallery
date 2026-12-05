@@ -60,6 +60,9 @@ class UserServiceImplTest {
     @Mock
     private TokenBlacklistMapper tokenBlacklistMapper;
 
+    @Mock
+    private LoginAttemptService loginAttemptService;
+
     private JwtUtil jwtUtil;
 
     private UserServiceImpl userService;
@@ -68,7 +71,7 @@ class UserServiceImplTest {
     void setUp() {
         jwtUtil = new JwtUtil("gallery-test-secret-key-at-least-32-bytes-2026", 3600);
         userService = new UserServiceImpl(userMapper, roleMapper, permissionMapper,
-                userRoleMapper, tokenBlacklistMapper, jwtUtil);
+                userRoleMapper, tokenBlacklistMapper, jwtUtil, loginAttemptService);
     }
 
     private User buildUser(String role, int status) {
@@ -163,6 +166,44 @@ class UserServiceImplTest {
         assertEquals(1, response.getRoles().size());
         // Token 可被解析且主体为该用户
         assertEquals(1L, jwtUtil.getUserId(response.getToken()));
+        // 登录成功必须清空该账号的失败计数
+        verify(loginAttemptService).clear("user01");
+    }
+
+    @Test
+    @DisplayName("登录失败：账号处于锁定期时直接拒绝，不查询数据库")
+    void loginRejectedWhenLocked() {
+        LoginRequest request = new LoginRequest();
+        request.setAccount("user01");
+        request.setPassword("abc123");
+        request.setRole("user");
+        when(loginAttemptService.isLocked("user01")).thenReturn(true);
+        when(loginAttemptService.lockRemainSeconds("user01")).thenReturn(600L);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> userService.login(request));
+
+        assertEquals(403, ex.getCode());
+        org.junit.jupiter.api.Assertions.assertTrue(ex.getMessage().contains("10 分钟"));
+        org.mockito.Mockito.verify(userMapper, org.mockito.Mockito.never()).selectByAccount(anyString());
+    }
+
+    @Test
+    @DisplayName("登录失败：累计第 5 次错误后返回锁定提示")
+    void loginLocksAfterFiveFailures() {
+        LoginRequest request = new LoginRequest();
+        request.setAccount("user01");
+        request.setPassword("wrong123");
+        request.setRole("user");
+        when(userMapper.selectByAccount("user01")).thenReturn(buildUser("user", 1));
+        // 登录前未锁定，记录本次失败后达到上限被锁定
+        when(loginAttemptService.isLocked("user01")).thenReturn(false, true);
+        when(loginAttemptService.recordFailure("user01")).thenReturn(5);
+        when(loginAttemptService.lockRemainSeconds("user01")).thenReturn(900L);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> userService.login(request));
+
+        assertEquals(403, ex.getCode());
+        org.junit.jupiter.api.Assertions.assertTrue(ex.getMessage().contains("15 分钟"));
     }
 
     @Test

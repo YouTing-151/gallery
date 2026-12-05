@@ -86,11 +86,6 @@ public class InMemoryLoginAttemptService implements LoginAttemptService {
         return Math.max(0, properties.getFailLimit() - attempt.failures());
     }
 
-    @Override
-    public int failLimit() {
-        return properties.getFailLimit();
-    }
-
     /**
      * 读取有效状态：锁定已过期的记录按未失败处理
      */

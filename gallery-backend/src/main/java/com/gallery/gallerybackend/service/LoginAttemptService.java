@@ -29,9 +29,4 @@ public interface LoginAttemptService {
      * 剩余可尝试次数，锁定时返回 0
      */
     int remainingAttempts(String account);
-
-    /**
-     * 失败次数上限
-     */
-    int failLimit();
 }
