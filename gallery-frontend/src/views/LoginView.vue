@@ -25,6 +25,13 @@
             <el-form-item label="密码">
               <el-input v-model="form.password" type="password" show-password placeholder="密码" />
             </el-form-item>
+            <el-form-item label="验证码">
+              <div class="captcha">
+                <el-input v-model="captcha.code" placeholder="填写图片中的算式结果" maxlength="3" />
+                <img v-if="captcha.image" :src="captcha.image" alt="验证码" class="captcha-img" @click="loadCaptcha" />
+                <el-button v-else text @click="loadCaptcha">获取验证码</el-button>
+              </div>
+            </el-form-item>
           </el-form>
           <el-button type="primary" class="submit" :loading="loading" @click="onLogin">进入画廊</el-button>
           <p class="muted tip">演示账号：blogger01 / admin01 / service01 / user01，密码均为 123456</p>
@@ -40,6 +47,13 @@
             <el-form-item label="密码">
               <el-input v-model="reg.password" type="password" show-password placeholder="6-20 位" />
             </el-form-item>
+            <el-form-item label="验证码">
+              <div class="captcha">
+                <el-input v-model="captcha.code" placeholder="填写图片中的算式结果" maxlength="3" />
+                <img v-if="captcha.image" :src="captcha.image" alt="验证码" class="captcha-img" @click="loadCaptcha" />
+                <el-button v-else text @click="loadCaptcha">获取验证码</el-button>
+              </div>
+            </el-form-item>
           </el-form>
           <el-button class="submit" :loading="loading" @click="onRegister">注册访客账号</el-button>
         </el-tab-pane>
@@ -49,7 +63,7 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
@@ -59,6 +73,22 @@ const router = useRouter()
 const user = useUserStore()
 const tab = ref('login')
 const loading = ref(false)
+
+// 图形验证码：id + 图片 + 用户填写的答案，答案只在后端保存
+const captcha = reactive({ id: '', image: '', code: '' })
+
+async function loadCaptcha() {
+  try {
+    const res = await authApi.captcha()
+    captcha.id = res.data.captchaId
+    captcha.image = res.data.image
+    captcha.code = ''
+  } catch (e) {
+    // 提示已由拦截器处理
+  }
+}
+
+onMounted(loadCaptcha)
 
 // 登录时必须选择身份，后端会比对该账号绑定的角色
 const roleOptions = [
@@ -73,22 +103,25 @@ const reg = reactive({ account: '', nickname: '', password: '' })
 
 async function onLogin() {
   if (!form.account || !form.password) return ElMessage.warning('请填写账号和密码')
+  if (!captcha.code) return ElMessage.warning('请填写验证码')
   loading.value = true
   try {
-    await user.login({ ...form })
+    await user.login({ ...form, captchaId: captcha.id, captchaCode: captcha.code })
     ElMessage.success('欢迎回来')
     router.push('/')
   } catch (e) {
-    // 错误提示已在拦截器里统一处理
+    // 错误提示已在拦截器里统一处理，验证码一次性失效需重新获取
+    loadCaptcha()
   } finally {
     loading.value = false
   }
 }
 
 async function onRegister() {
+  if (!captcha.code) return ElMessage.warning('请填写验证码')
   loading.value = true
   try {
-    await authApi.register({ ...reg })
+    await authApi.register({ ...reg, captchaId: captcha.id, captchaCode: captcha.code })
     ElMessage.success('注册成功，请用新账号登录')
     tab.value = 'login'
     form.account = reg.account
@@ -96,6 +129,7 @@ async function onRegister() {
   } catch (e) {
     // 忽略
   } finally {
+    loadCaptcha()
     loading.value = false
   }
 }
@@ -117,4 +151,7 @@ async function onRegister() {
 .role span { font-size: 12px; color: #8a8278; }
 .submit { width: 100%; margin-top: 8px; }
 .tip { margin-top: 12px; }
+.captcha { display: flex; width: 100%; gap: 10px; align-items: center; }
+.captcha-img { width: 132px; height: 44px; border: 1px solid #e6e0d8; border-radius: 6px;
+  cursor: pointer; background: #f5f7fa; }
 </style>
