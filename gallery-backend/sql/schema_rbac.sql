@@ -135,7 +135,8 @@ INSERT INTO `permission` (`id`, `code`, `name`, `module`) VALUES
 (48, 'notice:delete',      '删除站点通知',     'notice'),
 (49, 'reward:create',      '打赏博主',         'reward'),
 (50, 'reward:list',        '查看打赏记录',     'reward'),
-(51, 'file:upload',        '文件上传',         'file');
+(51, 'file:upload',        '文件上传',         'file'),
+(52, 'audit:list',         '查看审计日志',     'audit');
 
 -- ------------------------------------------------------------
 -- 角色 × 权限矩阵（可在管理后台调整，代码中不写死）
@@ -150,7 +151,7 @@ SELECT 2, p.id FROM `permission` p
 WHERE p.code IN ('auth:me','user:list','user:create','user:update','user:delete','user:status',
                  'user:assign-role','role:list','role:update','role:assign-perm','comment:list',
                  'comment:delete','notice:list','notice:create','notice:delete','order:list',
-                 'order:detail','goods:list','work:list','collection:list','reward:list');
+                 'order:detail','goods:list','work:list','collection:list','reward:list','audit:list');
 
 -- 客服：商品价格库存、订单发货、回复咨询
 INSERT INTO `role_permission` (`role_id`, `permission_id`)
