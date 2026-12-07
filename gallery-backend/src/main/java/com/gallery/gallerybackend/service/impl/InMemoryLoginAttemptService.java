@@ -23,6 +23,7 @@ public class InMemoryLoginAttemptService implements LoginAttemptService {
 
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public InMemoryLoginAttemptService(LoginPolicyProperties properties) {
         this(properties, Clock.systemDefaultZone());
     }

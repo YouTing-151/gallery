@@ -2,6 +2,7 @@ package com.gallery.gallerybackend.controller;
 
 import com.gallery.gallerybackend.common.BusinessException;
 import com.gallery.gallerybackend.common.Result;
+import com.gallery.gallerybackend.common.audit.Audit;
 import com.gallery.gallerybackend.common.ResultCode;
 import com.gallery.gallerybackend.config.CaptchaProperties;
 import com.gallery.gallerybackend.dto.CaptchaVO;
@@ -52,6 +53,7 @@ public class AuthController {
      * 注册：默认分配 user 角色，开启验证码时需带上验证码
      */
     @PostMapping("/register")
+    @Audit(module = "认证", action = "注册")
     public Result<Long> register(@Valid @RequestBody RegisterRequest request) {
         verifyCaptcha(request.getCaptchaId(), request.getCaptchaCode());
         return Result.success(userService.register(request));
@@ -61,6 +63,7 @@ public class AuthController {
      * 登录：账号 + 密码 + 所选身份 + 验证码，成功后返回 JWT
      */
     @PostMapping("/login")
+    @Audit(module = "认证", action = "登录")
     public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         verifyCaptcha(request.getCaptchaId(), request.getCaptchaCode());
         return Result.success(userService.login(request));
@@ -70,6 +73,7 @@ public class AuthController {
      * 退出登录：服务端拉黑当前 Token，旧 Token 再用即 401
      */
     @PostMapping("/logout")
+    @Audit(module = "认证", action = "退出登录")
     public Result<Void> logout(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         String token = authorization != null && authorization.startsWith("Bearer ")
                 ? authorization.substring(7) : null;
@@ -97,3 +101,4 @@ public class AuthController {
         }
     }
 }
+

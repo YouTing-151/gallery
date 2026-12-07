@@ -1,6 +1,7 @@
 package com.gallery.gallerybackend.controller;
 
 import com.gallery.gallerybackend.common.Result;
+import com.gallery.gallerybackend.common.audit.Audit;
 import com.gallery.gallerybackend.dto.PageResult;
 import com.gallery.gallerybackend.dto.UserCreateRequest;
 import com.gallery.gallerybackend.dto.UserQuery;
@@ -47,12 +48,14 @@ public class UserAdminController {
 
     @PostMapping
     @PreAuthorize("@perm.has('user:create')")
+    @Audit(module = "用户管理", action = "新增用户")
     public Result<Long> create(@Valid @RequestBody UserCreateRequest request) {
         return Result.success(userAdminService.create(request));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("@perm.has('user:update')")
+    @Audit(module = "用户管理", action = "修改用户")
     public Result<Void> update(@PathVariable Long id, @Valid @RequestBody UserUpdateRequest request) {
         userAdminService.update(id, request);
         return Result.success();
@@ -60,6 +63,7 @@ public class UserAdminController {
 
     @PutMapping("/{id}/status")
     @PreAuthorize("@perm.has('user:status')")
+    @Audit(module = "用户管理", action = "启用/禁用用户")
     public Result<Void> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
         userAdminService.updateStatus(id, status);
         return Result.success();
@@ -67,6 +71,7 @@ public class UserAdminController {
 
     @PutMapping("/{id}/roles")
     @PreAuthorize("@perm.has('user:assign-role')")
+    @Audit(module = "用户管理", action = "分配角色")
     public Result<Void> assignRoles(@PathVariable Long id, @Valid @RequestBody UserRoleAssignRequest request) {
         userAdminService.assignRoles(id, request.getRoleCodes());
         return Result.success();
@@ -74,8 +79,10 @@ public class UserAdminController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("@perm.has('user:delete')")
+    @Audit(module = "用户管理", action = "删除用户")
     public Result<Void> delete(@PathVariable Long id) {
         userAdminService.delete(id);
         return Result.success();
     }
 }
+

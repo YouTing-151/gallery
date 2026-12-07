@@ -43,6 +43,7 @@ public class InMemoryCaptchaService implements CaptchaService {
 
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public InMemoryCaptchaService(CaptchaProperties properties) {
         this(properties, Clock.systemDefaultZone());
     }
