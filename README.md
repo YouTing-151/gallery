@@ -20,9 +20,10 @@
 
 ## 技术栈
 
-- 后端：Java 17、Spring Boot 3.4.4、Spring Security + JWT、MyBatis、MySQL 8、Maven、Lombok、BCrypt
+- 后端：Java 17、Spring Boot 3.4.4、Spring Security + JWT、MyBatis、MySQL 8、Redis 7（黑名单 + 授权缓存，可降级）、Maven、Lombok、BCrypt
 - 前端：Vue 3、Vite 5、Pinia、Vue Router 4、Axios、Element Plus
-- 测试：JUnit 5、Mockito、H2、JaCoCo（当前 117 个用例全绿，指令覆盖率 71%，报告在 `target/site/jacoco/index.html`）
+- 部署：Docker 多阶段构建 + Docker Compose（app / MySQL / Redis 一键起）
+- 测试：JUnit 5、Mockito、H2、MockMvc、JaCoCo（当前 185 个用例全绿，含 10 个 H2 全链路集成测试，指令覆盖率 71%，报告在 `target/site/jacoco/index.html`）
 
 ## 目录结构
 
@@ -119,8 +120,21 @@ npm run dev                     # 浏览器打开 http://localhost:5173
 
 ```bash
 cd gallery-backend
-mvn test                        # 报告：target/site/jacoco/index.html
+mvn test                        # 185 个用例，报告：target/site/jacoco/index.html
 ```
+
+## Docker 部署
+
+```bash
+cp .env.example .env            # 改掉数据库密码与 JWT 密钥
+docker compose up -d --build    # 起 app + mysql + redis
+curl http://localhost:8080/api/health
+```
+
+- 健康检查 `GET /api/health` 免登录，返回 `status=UP` 与当前黑名单/缓存模式；
+- 容器里 `GALLERY_BLACKLIST_MODE=redis`、`GALLERY_CACHE_MODE=redis`，Redis 不可用时自动降级数据库；
+- 数据库初始化脚本按 `01-schema.sql` → `02-rbac.sql` → `03-data.sql` 挂载执行；
+- 详细步骤、环境变量、公网 Nginx 与排错见 [docs/部署文档.md](docs/部署文档.md)。
 
 ## 文档索引
 
@@ -131,6 +145,7 @@ mvn test                        # 报告：target/site/jacoco/index.html
 | [docs/开发拆分清单.md](docs/开发拆分清单.md) | 核心项 22 批 + 附加分项 A1–A6 的提交规划 |
 | [docs/队友任务清单.md](docs/队友任务清单.md) | 队友模块的表结构、接口契约、业务规则与验收清单 |
 | [docs/AI提示词记录.md](docs/AI提示词记录.md) | 与 AI 协作的主要提示词、产出与排错记录 |
+| [docs/部署文档.md](docs/部署文档.md) | Docker Compose 一键部署、环境变量、公网 Nginx 与排错 |
 
 ## 开发进度
 
@@ -157,6 +172,17 @@ mvn test                        # 报告：target/site/jacoco/index.html
 | 前端 | 登录、主页、作品详情、合集、小店、订单、地址、管理后台 | 全部页面可运行 |
 
 两人分工的代码均已合入主干，按作者筛选 Git 历史即可核对。
+
+### 附加分项（A1–A6）
+
+| 项 | 内容 | 状态 |
+|---|---|---|
+| A1 | 登录失败 5 次锁定 15 分钟（内存计数 + 剩余解锁时间提示） | 已完成 |
+| A2 | 图形验证码（JDK2D 绘制算式图、2 分钟过期、一次性消费、登录/注册接入） | 已完成 |
+| A3 | 操作审计日志（`@Audit` 切面 + 敏感信息脱敏 + 管理员分页查询） | 已完成 |
+| A4 | Redis：退出登录黑名单（到期自动回收 + 库兜底）、角色权限热点缓存（变更即时失效） | 已完成 |
+| A5 | 自动化测试进阶：H2 + MockMvc 全链路集成测试 10 例，全套 185 用例 | 已完成 |
+| A6 | 公网部署：多阶段 Dockerfile + Compose 编排 MySQL/Redis/应用 + 健康检查 + 部署文档 | 已完成 |
 
 ## 角色约定
 
