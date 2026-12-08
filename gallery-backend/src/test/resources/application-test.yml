@@ -1,0 +1,29 @@
+# 集成测试配置：H2 内存库（MySQL 兼容模式）+ 关闭验证码，测试不依赖本机 MySQL/Redis
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    # NON_KEYWORDS=USER：表名 user 在 H2 里是关键字，放开后才能直接查询
+    url: jdbc:h2:mem:gallery_it;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=USER,VALUE
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:test-schema.sql
+      data-locations: classpath:test-data.sql
+
+mybatis:
+  configuration:
+    # 测试不需要打印 SQL
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+gallery:
+  captcha:
+    # 集成测试跳过图形验证码，直接校验账号密码链路
+    enabled: false
+  token-blacklist:
+    mode: db
+  cache:
+    mode: local
+  upload:
+    dir: target/test-uploads
