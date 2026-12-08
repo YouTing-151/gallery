@@ -1,5 +1,6 @@
 package com.gallery.gallerybackend.service;
 
+import com.gallery.gallerybackend.cache.UserAuthorityCache;
 import com.gallery.gallerybackend.common.BusinessException;
 import com.gallery.gallerybackend.dto.PageResult;
 import com.gallery.gallerybackend.dto.UserCreateRequest;
@@ -49,6 +50,9 @@ class UserAdminServiceImplTest {
 
     @Mock
     private UserRoleMapper userRoleMapper;
+
+    @Mock
+    private UserAuthorityCache userAuthorityCache;
 
     @InjectMocks
     private UserAdminServiceImpl userAdminService;

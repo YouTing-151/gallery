@@ -1,5 +1,6 @@
 package com.gallery.gallerybackend.service;
 
+import com.gallery.gallerybackend.cache.UserAuthorityCache;
 import com.gallery.gallerybackend.common.BusinessException;
 import com.gallery.gallerybackend.dto.RoleRequest;
 import com.gallery.gallerybackend.dto.RoleVO;
@@ -42,6 +43,9 @@ class RoleServiceImplTest {
 
     @Mock
     private RolePermissionMapper rolePermissionMapper;
+
+    @Mock
+    private UserAuthorityCache userAuthorityCache;
 
     @InjectMocks
     private RoleServiceImpl roleService;

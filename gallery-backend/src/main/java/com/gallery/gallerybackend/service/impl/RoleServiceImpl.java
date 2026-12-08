@@ -1,5 +1,6 @@
 package com.gallery.gallerybackend.service.impl;
 
+import com.gallery.gallerybackend.cache.UserAuthorityCache;
 import com.gallery.gallerybackend.common.BusinessException;
 import com.gallery.gallerybackend.common.ResultCode;
 import com.gallery.gallerybackend.dto.PermissionVO;
@@ -29,11 +30,14 @@ public class RoleServiceImpl implements RoleService {
 
     private final RolePermissionMapper rolePermissionMapper;
 
+    private final UserAuthorityCache userAuthorityCache;
+
     public RoleServiceImpl(RoleMapper roleMapper, PermissionMapper permissionMapper,
-                           RolePermissionMapper rolePermissionMapper) {
+                           RolePermissionMapper rolePermissionMapper, UserAuthorityCache userAuthorityCache) {
         this.roleMapper = roleMapper;
         this.permissionMapper = permissionMapper;
         this.rolePermissionMapper = rolePermissionMapper;
+        this.userAuthorityCache = userAuthorityCache;
     }
 
     @Override
@@ -93,6 +97,8 @@ public class RoleServiceImpl implements RoleService {
         }
         rolePermissionMapper.deleteByRoleId(id);
         roleMapper.deleteById(id);
+        // 角色被删，所有用户的授权快照都可能失效
+        userAuthorityCache.evictAll();
     }
 
     @Override
@@ -114,6 +120,8 @@ public class RoleServiceImpl implements RoleService {
         for (Permission permission : permissions) {
             rolePermissionMapper.insert(id, permission.getId());
         }
+        // 权限矩阵变更后立刻失效缓存，保证管理员改完权限下一次请求即生效
+        userAuthorityCache.evictAll();
     }
 
     @Override

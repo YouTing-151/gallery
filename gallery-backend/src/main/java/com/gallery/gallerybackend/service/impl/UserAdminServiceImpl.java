@@ -1,5 +1,6 @@
 package com.gallery.gallerybackend.service.impl;
 
+import com.gallery.gallerybackend.cache.UserAuthorityCache;
 import com.gallery.gallerybackend.common.BusinessException;
 import com.gallery.gallerybackend.common.ResultCode;
 import com.gallery.gallerybackend.dto.PageResult;
@@ -34,10 +35,14 @@ public class UserAdminServiceImpl implements UserAdminService {
 
     private final UserRoleMapper userRoleMapper;
 
-    public UserAdminServiceImpl(UserMapper userMapper, RoleMapper roleMapper, UserRoleMapper userRoleMapper) {
+    private final UserAuthorityCache userAuthorityCache;
+
+    public UserAdminServiceImpl(UserMapper userMapper, RoleMapper roleMapper, UserRoleMapper userRoleMapper,
+                                UserAuthorityCache userAuthorityCache) {
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.userRoleMapper = userRoleMapper;
+        this.userAuthorityCache = userAuthorityCache;
     }
 
     @Override
@@ -101,6 +106,8 @@ public class UserAdminServiceImpl implements UserAdminService {
         update.setStatus(request.getStatus() == null ? user.getStatus() : request.getStatus());
         update.setRole(user.getRole());
         userMapper.update(update);
+        // 昵称/头像/状态都可能变化，清掉该用户的授权缓存，下次请求重新加载
+        userAuthorityCache.evict(id);
     }
 
     @Override
@@ -114,6 +121,7 @@ public class UserAdminServiceImpl implements UserAdminService {
             throw new BusinessException(ResultCode.PARAM_ERROR, "不能操作自己的账号状态");
         }
         userMapper.updateStatus(id, status);
+        userAuthorityCache.evict(id);
     }
 
     @Override
@@ -136,6 +144,8 @@ public class UserAdminServiceImpl implements UserAdminService {
         update.setStatus(user.getStatus());
         update.setRole(roles.get(0).getCode());
         userMapper.update(update);
+        // 角色变了，授权快照必须立刻失效，否则新权限要等 TTL 到期才生效
+        userAuthorityCache.evict(id);
     }
 
     @Override
@@ -149,6 +159,7 @@ public class UserAdminServiceImpl implements UserAdminService {
         }
         userRoleMapper.deleteByUserId(id);
         userMapper.deleteById(id);
+        userAuthorityCache.evict(id);
     }
 
     private List<Role> resolveRoles(List<String> roleCodes) {

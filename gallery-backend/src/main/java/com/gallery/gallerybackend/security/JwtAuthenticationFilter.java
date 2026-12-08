@@ -1,5 +1,7 @@
 package com.gallery.gallerybackend.security;
 
+import com.gallery.gallerybackend.cache.UserAuthority;
+import com.gallery.gallerybackend.cache.UserAuthorityCache;
 import com.gallery.gallerybackend.entity.User;
 import com.gallery.gallerybackend.mapper.PermissionMapper;
 import com.gallery.gallerybackend.mapper.RoleMapper;
@@ -41,16 +43,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final PermissionMapper permissionMapper;
 
+    private final UserAuthorityCache userAuthorityCache;
+
     public JwtAuthenticationFilter(JwtUtil jwtUtil,
                                    TokenBlacklistStore tokenBlacklistStore,
                                    UserMapper userMapper,
                                    RoleMapper roleMapper,
-                                   PermissionMapper permissionMapper) {
+                                   PermissionMapper permissionMapper,
+                                   UserAuthorityCache userAuthorityCache) {
         this.jwtUtil = jwtUtil;
         this.tokenBlacklistStore = tokenBlacklistStore;
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.permissionMapper = permissionMapper;
+        this.userAuthorityCache = userAuthorityCache;
     }
 
     @Override
@@ -77,11 +83,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
-            List<String> permissions = permissionMapper.selectCodesByUserId(userId);
-            List<String> roleCodes = roleMapper.selectRoleCodesByUserId(userId);
-            if (roleCodes.isEmpty() && user.getRole() != null) {
-                roleCodes = List.of(user.getRole());
+            // 角色与权限走热点缓存：命中不查库，角色/权限变更时会主动失效
+            UserAuthority authority = userAuthorityCache.get(userId);
+            if (authority == null) {
+                List<String> permissions = permissionMapper.selectCodesByUserId(userId);
+                List<String> roleCodes = roleMapper.selectRoleCodesByUserId(userId);
+                if (roleCodes.isEmpty() && user.getRole() != null) {
+                    roleCodes = List.of(user.getRole());
+                }
+                authority = new UserAuthority(roleCodes, permissions);
+                userAuthorityCache.put(userId, authority);
             }
+            List<String> permissions = authority.permissionCodes();
+            List<String> roleCodes = authority.roleCodes();
 
             List<SimpleGrantedAuthority> authorities = new ArrayList<>();
             for (String roleCode : roleCodes) {
