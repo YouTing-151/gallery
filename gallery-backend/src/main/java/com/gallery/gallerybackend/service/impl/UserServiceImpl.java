@@ -7,12 +7,10 @@ import com.gallery.gallerybackend.dto.LoginRequest;
 import com.gallery.gallerybackend.dto.LoginResponse;
 import com.gallery.gallerybackend.dto.RegisterRequest;
 import com.gallery.gallerybackend.entity.Role;
-import com.gallery.gallerybackend.entity.TokenBlacklist;
 import com.gallery.gallerybackend.entity.User;
 import com.gallery.gallerybackend.entity.UserRole;
 import com.gallery.gallerybackend.mapper.PermissionMapper;
 import com.gallery.gallerybackend.mapper.RoleMapper;
-import com.gallery.gallerybackend.mapper.TokenBlacklistMapper;
 import com.gallery.gallerybackend.mapper.UserMapper;
 import com.gallery.gallerybackend.mapper.UserRoleMapper;
 import com.gallery.gallerybackend.security.JwtUtil;
@@ -20,6 +18,7 @@ import com.gallery.gallerybackend.security.LoginUser;
 import com.gallery.gallerybackend.security.SecurityUtils;
 import com.gallery.gallerybackend.security.TokenUtil;
 import com.gallery.gallerybackend.service.LoginAttemptService;
+import com.gallery.gallerybackend.service.TokenBlacklistStore;
 import com.gallery.gallerybackend.service.UserService;
 import com.gallery.gallerybackend.util.PasswordUtil;
 import io.jsonwebtoken.Claims;
@@ -47,7 +46,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRoleMapper userRoleMapper;
 
-    private final TokenBlacklistMapper tokenBlacklistMapper;
+    private final TokenBlacklistStore tokenBlacklistStore;
 
     private final JwtUtil jwtUtil;
 
@@ -57,14 +56,14 @@ public class UserServiceImpl implements UserService {
                            RoleMapper roleMapper,
                            PermissionMapper permissionMapper,
                            UserRoleMapper userRoleMapper,
-                           TokenBlacklistMapper tokenBlacklistMapper,
+                           TokenBlacklistStore tokenBlacklistStore,
                            JwtUtil jwtUtil,
                            LoginAttemptService loginAttemptService) {
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.permissionMapper = permissionMapper;
         this.userRoleMapper = userRoleMapper;
-        this.tokenBlacklistMapper = tokenBlacklistMapper;
+        this.tokenBlacklistStore = tokenBlacklistStore;
         this.jwtUtil = jwtUtil;
         this.loginAttemptService = loginAttemptService;
     }
@@ -153,13 +152,8 @@ public class UserServiceImpl implements UserService {
             return;
         }
         LocalDateTime expireTime = LocalDateTime.ofInstant(claims.getExpiration().toInstant(), ZoneId.systemDefault());
-        TokenBlacklist record = new TokenBlacklist();
-        record.setTokenHash(TokenUtil.sha256(token));
-        record.setUserId(Long.valueOf(claims.getSubject()));
-        record.setExpireTime(expireTime);
-        tokenBlacklistMapper.insert(record);
-        // 顺手清理已过期的黑名单记录，避免表无限增长
-        tokenBlacklistMapper.deleteExpired(LocalDateTime.now());
+        // 写黑名单：Redis 或数据库，由 gallery.token-blacklist.mode 决定
+        tokenBlacklistStore.add(TokenUtil.sha256(token), Long.valueOf(claims.getSubject()), expireTime);
     }
 
     @Override

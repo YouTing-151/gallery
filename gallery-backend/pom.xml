@@ -54,6 +54,12 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Redis：Token 黑名单存储 + 热点数据缓存（未部署 Redis 时业务自动降级） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
         <!-- 密码加密（仅引入 crypto，不引入整套 Spring Security） -->
         <dependency>
             <groupId>org.springframework.security</groupId>

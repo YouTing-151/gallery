@@ -6,11 +6,9 @@ import com.gallery.gallerybackend.dto.LoginRequest;
 import com.gallery.gallerybackend.dto.LoginResponse;
 import com.gallery.gallerybackend.dto.RegisterRequest;
 import com.gallery.gallerybackend.entity.Role;
-import com.gallery.gallerybackend.entity.TokenBlacklist;
 import com.gallery.gallerybackend.entity.User;
 import com.gallery.gallerybackend.mapper.PermissionMapper;
 import com.gallery.gallerybackend.mapper.RoleMapper;
-import com.gallery.gallerybackend.mapper.TokenBlacklistMapper;
 import com.gallery.gallerybackend.mapper.UserMapper;
 import com.gallery.gallerybackend.mapper.UserRoleMapper;
 import com.gallery.gallerybackend.security.JwtUtil;
@@ -58,7 +56,7 @@ class UserServiceImplTest {
     private UserRoleMapper userRoleMapper;
 
     @Mock
-    private TokenBlacklistMapper tokenBlacklistMapper;
+    private TokenBlacklistStore tokenBlacklistStore;
 
     @Mock
     private LoginAttemptService loginAttemptService;
@@ -71,7 +69,7 @@ class UserServiceImplTest {
     void setUp() {
         jwtUtil = new JwtUtil("gallery-test-secret-key-at-least-32-bytes-2026", 3600);
         userService = new UserServiceImpl(userMapper, roleMapper, permissionMapper,
-                userRoleMapper, tokenBlacklistMapper, jwtUtil, loginAttemptService);
+                userRoleMapper, tokenBlacklistStore, jwtUtil, loginAttemptService);
     }
 
     private User buildUser(String role, int status) {
@@ -266,20 +264,18 @@ class UserServiceImplTest {
         String token = jwtUtil.generate(1L, "user01", "user");
         userService.logout(token);
 
-        ArgumentCaptor<TokenBlacklist> captor = ArgumentCaptor.forClass(TokenBlacklist.class);
-        verify(tokenBlacklistMapper).insert(captor.capture());
-        TokenBlacklist record = captor.getValue();
-        assertEquals(1L, record.getUserId());
-        assertEquals(64, record.getTokenHash().length());
-        assertNotNull(record.getExpireTime());
-        verify(tokenBlacklistMapper).deleteExpired(any());
+        ArgumentCaptor<String> hashCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Long> userCaptor = ArgumentCaptor.forClass(Long.class);
+        verify(tokenBlacklistStore).add(hashCaptor.capture(), userCaptor.capture(), any());
+        assertEquals(1L, userCaptor.getValue());
+        assertEquals(64, hashCaptor.getValue().length());
     }
 
     @Test
     @DisplayName("退出登录：非法 Token 不报 500，静默忽略")
     void logoutWithInvalidToken() {
         userService.logout("invalid-token");
-        verify(tokenBlacklistMapper, org.mockito.Mockito.never()).insert(any());
+        verify(tokenBlacklistStore, org.mockito.Mockito.never()).add(any(), any(), any());
     }
 
     @Test

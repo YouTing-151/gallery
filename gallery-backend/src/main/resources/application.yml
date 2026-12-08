@@ -14,6 +14,14 @@ spring:
     username: root
     # 密码优先取环境变量 GALLERY_MYSQL_PASSWORD，未设置时使用默认值 123456
     password: ${GALLERY_MYSQL_PASSWORD:123456}
+  # Redis 连接（仅 token-blacklist/cache 选 redis 时真正访问；连不上自动降级，不影响业务）
+  data:
+    redis:
+      host: ${GALLERY_REDIS_HOST:localhost}
+      port: ${GALLERY_REDIS_PORT:6379}
+      password: ${GALLERY_REDIS_PASSWORD:}
+      timeout: 2s
+      connect-timeout: 2s
 
 mybatis:
   # Mapper XML 位置
@@ -47,3 +55,11 @@ gallery:
     enabled: true
     # 验证码有效期（秒）
     expire-seconds: 120
+  token-blacklist:
+    # 退出登录的黑名单存储：db 落库（本地无 Redis 可直接跑）；redis 写 Redis，过期自动清理
+    mode: ${GALLERY_BLACKLIST_MODE:db}
+  cache:
+    # 热点数据缓存：local 进程内 TTL 缓存；redis 多实例共享（Docker 部署时用 redis）
+    mode: ${GALLERY_CACHE_MODE:local}
+    # 缓存有效期（秒），角色权限变更会主动失效
+    ttl-seconds: 300

@@ -3,8 +3,8 @@ package com.gallery.gallerybackend.security;
 import com.gallery.gallerybackend.entity.User;
 import com.gallery.gallerybackend.mapper.PermissionMapper;
 import com.gallery.gallerybackend.mapper.RoleMapper;
-import com.gallery.gallerybackend.mapper.TokenBlacklistMapper;
 import com.gallery.gallerybackend.mapper.UserMapper;
+import com.gallery.gallerybackend.service.TokenBlacklistStore;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,7 +19,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,7 +33,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
 
-    private final TokenBlacklistMapper tokenBlacklistMapper;
+    private final TokenBlacklistStore tokenBlacklistStore;
 
     private final UserMapper userMapper;
 
@@ -43,12 +42,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final PermissionMapper permissionMapper;
 
     public JwtAuthenticationFilter(JwtUtil jwtUtil,
-                                   TokenBlacklistMapper tokenBlacklistMapper,
+                                   TokenBlacklistStore tokenBlacklistStore,
                                    UserMapper userMapper,
                                    RoleMapper roleMapper,
                                    PermissionMapper permissionMapper) {
         this.jwtUtil = jwtUtil;
-        this.tokenBlacklistMapper = tokenBlacklistMapper;
+        this.tokenBlacklistStore = tokenBlacklistStore;
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.permissionMapper = permissionMapper;
@@ -66,8 +65,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Claims claims = jwtUtil.parse(token);
             Long userId = Long.valueOf(claims.getSubject());
 
-            // 退出登录后的旧 Token 直接视为未认证
-            if (tokenBlacklistMapper.countValid(TokenUtil.sha256(token), LocalDateTime.now()) > 0) {
+            // 退出登录后的旧 Token 直接视为未认证（Redis / 数据库实现由配置决定）
+            if (tokenBlacklistStore.isBlacklisted(TokenUtil.sha256(token))) {
                 filterChain.doFilter(request, response);
                 return;
             }
