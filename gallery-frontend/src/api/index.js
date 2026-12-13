@@ -83,13 +83,31 @@ export const fileApi = {
   }
 }
 
-// 作品与合集：队友负责的接口，后端未实现时前端展示空态
+// 作品与合集：由 YouTing-151 实现
 export const workApi = {
   page: (params) => request.get('/works', { params }),
   detail: (id) => request.get(`/works/${id}`),
+  create: (data) => request.post('/works', data),
+  update: (id, data) => request.put(`/works/${id}`, data),
+  remove: (id) => request.delete(`/works/${id}`),
   like: (id) => request.post(`/works/${id}/like`),
-  collect: (id) => request.post(`/works/${id}/collect`)
+  unlike: (id) => request.delete(`/works/${id}/like`),
+  collect: (id) => request.post(`/works/${id}/collect`),
+  uncollect: (id) => request.delete(`/works/${id}/collect`),
+  collected: () => request.get('/works/collected')
 }
 export const collectionApi = {
-  page: (params) => request.get('/collections', { params })
+  // 默认返回树形结构（含 children），tree=false 返回扁平列表
+  tree: (params) => request.get('/collections', { params }),
+  list: () => request.get('/collections', { params: { tree: false } }),
+  create: (data) => request.post('/collections', data),
+  update: (id, data) => request.put(`/collections/${id}`, data),
+  remove: (id) => request.delete(`/collections/${id}`)
+}
+
+// 评论
+export const commentApi = {
+  page: (workId, params) => request.get(`/works/${workId}/comments`, { params }),
+  create: (workId, content) => request.post(`/works/${workId}/comments`, { content }),
+  remove: (id) => request.delete(`/comments/${id}`)
 }
