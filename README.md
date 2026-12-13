@@ -91,7 +91,7 @@ cd gallery-backend
 | 打赏 | 打赏对象由服务端按角色解析、禁止自赏、金额校验、博主查总额 | `/api/rewards` 系列 |
 | 文件上传 | 类型白名单、5MB 上限、防路径穿越、静态资源映射 | `POST /api/files/upload` |
 | 单元测试 | 上列模块的 Mockito 单测 | — |
-| 前端 | Vue 3 前端全部页面（`gallery-frontend/`） | — |
+| 前端 | Vue 3 前端工程与页面（登录/主页/小店/订单/地址/管理后台，`gallery-frontend/`） | — |
 
 ### YouTing-151 负责
 
@@ -107,6 +107,7 @@ cd gallery-backend
 | 点赞 | 插入记录与计数 +1 同事务、重复点赞幂等、唯一键冲突兜底、`GREATEST` 防负 | `POST/DELETE /api/works/{id}/like` |
 | 收藏 | 与点赞对称 + 我的收藏列表 | `/api/works/{id}/collect`、`GET /api/works/collected` |
 | 评论 | 分页（联表带昵称头像）、空白内容拒绝、作者自删 / 管理员凭 `comment:delete` 删任意 | `/api/works/{id}/comments`、`DELETE /api/comments/{id}` |
+| 前端对接 | 合集树形渲染页、作品列表页（关键词/类型/合集筛选）、作品详情（点赞收藏切换 + 评论区）、我的收藏页，以及对应 API 封装与路由导航 | — |
 
 前端（端口 5173，已配置 `/api` 与 `/uploads` 代理到 8080）：
 
