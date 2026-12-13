@@ -11,7 +11,7 @@
         <div class="stats">
           <div><strong>{{ works.length }}</strong><span>WORKS</span></div>
           <div><strong>{{ goods.length }}</strong><span>ON SALE</span></div>
-          <div><strong>{{ rewardTotal }}</strong><span>REWARD · CNY</span></div>
+          <div v-if="user.isStaff"><strong>{{ rewardTotal }}</strong><span>REWARD · CNY</span></div>
         </div>
         <div class="hero-ops">
           <el-button type="primary" @click="onReward">打赏一杯茶</el-button>
@@ -73,31 +73,36 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { goodsApi, noticeApi, rewardApi, workApi } from '../api'
+import { useUserStore } from '../stores/user'
 
+const user = useUserStore()
 const works = ref([])
 const goods = ref([])
 const notices = ref([])
 const rewardTotal = ref('0.00')
 
 onMounted(async () => {
-  // 作品接口未就绪时静默降级，不打扰浏览体验
+  // 以下都是「取不到也不影响浏览」的数据，静默降级，不弹错误提示
   try {
-    const res = await workApi.page({ page: 1, size: 6 })
+    const res = await workApi.page({ page: 1, size: 6 }, { silent: true })
     works.value = res.data?.list || []
   } catch (e) { works.value = [] }
 
   try {
-    const res = await goodsApi.page({ page: 1, size: 6, status: 1 })
+    const res = await goodsApi.page({ page: 1, size: 6, status: 1 }, { silent: true })
     goods.value = res.data?.list || []
   } catch (e) { goods.value = [] }
 
   try {
-    const res = await noticeApi.page({ page: 1, size: 3 })
+    const res = await noticeApi.page({ page: 1, size: 3 }, { silent: true })
     notices.value = res.data?.list || []
   } catch (e) { notices.value = [] }
 
+  // 打赏总额只有博主/管理员/客服有权限，访客不必请求
+  if (!user.profile) await user.loadProfile().catch(() => {})
+  if (!user.isStaff) return
   try {
-    const res = await rewardApi.total()
+    const res = await rewardApi.total({ silent: true })
     rewardTotal.value = res.data?.total ?? res.data ?? '0.00'
   } catch (e) { rewardTotal.value = '0.00' }
 })

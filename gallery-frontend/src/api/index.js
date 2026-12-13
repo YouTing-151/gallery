@@ -31,7 +31,7 @@ export const roleApi = {
 
 // 商品
 export const goodsApi = {
-  page: (params) => request.get('/goods', { params }),
+  page: (params, opts = {}) => request.get('/goods', { params, ...opts }),
   detail: (id) => request.get(`/goods/${id}`),
   create: (data) => request.post('/goods', data),
   update: (id, data) => request.put(`/goods/${id}`, data),
@@ -62,7 +62,7 @@ export const orderApi = {
 
 // 通知
 export const noticeApi = {
-  page: (params) => request.get('/notices', { params }),
+  page: (params, opts = {}) => request.get('/notices', { params, ...opts }),
   create: (data) => request.post('/notices', data),
   remove: (id) => request.delete(`/notices/${id}`)
 }
@@ -70,7 +70,7 @@ export const noticeApi = {
 // 打赏
 export const rewardApi = {
   page: (params) => request.get('/rewards', { params }),
-  total: () => request.get('/rewards/total'),
+  total: (opts = {}) => request.get('/rewards/total', opts),
   create: (amount) => request.post('/rewards', { amount })
 }
 
@@ -85,7 +85,7 @@ export const fileApi = {
 
 // 作品与合集：由 YouTing-151 实现
 export const workApi = {
-  page: (params) => request.get('/works', { params }),
+  page: (params, opts = {}) => request.get('/works', { params, ...opts }),
   detail: (id) => request.get(`/works/${id}`),
   create: (data) => request.post('/works', data),
   update: (id, data) => request.put(`/works/${id}`, data),

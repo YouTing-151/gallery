@@ -13,9 +13,9 @@ request.interceptors.request.use((config) => {
 request.interceptors.response.use(
   (response) => {
     const body = response.data
-    // 后端统一返回 { code, message, data }
+    // 后端统一返回 { code, message, data }；silent 用于首页这类「取不到也不影响浏览」的请求
     if (body && typeof body.code !== 'undefined' && body.code !== 200) {
-      ElMessage.error(body.message || '请求失败')
+      if (!response.config?.silent) ElMessage.error(body.message || '请求失败')
       return Promise.reject(new Error(body.message || '请求失败'))
     }
     return body
@@ -23,6 +23,7 @@ request.interceptors.response.use(
   (error) => {
     const status = error.response?.status
     const msg = error.response?.data?.message || error.message
+    if (error.config?.silent) return Promise.reject(error)
     if (status === 401) {
       localStorage.removeItem('token')
       ElMessage.error('登录已失效，请重新登录')
