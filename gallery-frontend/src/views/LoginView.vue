@@ -1,8 +1,9 @@
 <template>
   <div class="login-wrap">
     <div class="left">
-      <h1>听雨画廊</h1>
-      <p>一个人的画廊，一群人的目光。<br />在这里浏览作品、收藏灵感，也可以带走一件手作。</p>
+      <p class="kicker">access terminal / v1.0</p>
+      <h1>GALLERY</h1>
+      <p>一个人的作品档案，所有人的注视。<br />浏览作品、收藏灵感，也可以带走一件手作。</p>
       <ul>
         <li>4 种身份，一套权限体系</li>
         <li>作品 · 合集 · 小店 · 打赏</li>
@@ -33,7 +34,7 @@
               </div>
             </el-form-item>
           </el-form>
-          <el-button type="primary" class="submit" :loading="loading" @click="onLogin">进入画廊</el-button>
+          <el-button type="primary" class="submit" :loading="loading" @click="onLogin">进入 GALLERY</el-button>
           <p class="muted tip">演示账号：blogger01 / admin01 / service01 / user01，密码均为 123456</p>
         </el-tab-pane>
         <el-tab-pane label="注册" name="register">
@@ -136,22 +137,29 @@ async function onRegister() {
 </script>
 
 <style scoped>
-.login-wrap { display: flex; min-height: calc(100vh - 62px); align-items: center;
-  justify-content: center; gap: 60px; padding: 40px 24px; flex-wrap: wrap; }
-.left { max-width: 420px; }
-.left h1 { font-size: 40px; margin: 0 0 16px; letter-spacing: .18em; color: var(--gallery-accent); }
-.left p { line-height: 1.9; color: #6d655c; }
-.left ul { padding-left: 18px; color: #8a8278; font-size: 14px; line-height: 2; }
+.login-wrap { display: flex; min-height: calc(100vh - 66px); align-items: center;
+  justify-content: center; gap: 64px; padding: 40px 24px; flex-wrap: wrap; }
+.left { max-width: 440px; }
+.left h1 { margin: 10px 0 18px; font-family: var(--gallery-mono); font-size: 56px;
+  font-weight: 800; letter-spacing: .2em; line-height: 1; color: #fff;
+  text-shadow: 2px 0 rgba(0, 255, 255, .16), -2px 0 rgba(255, 0, 110, .14); }
+.left p { line-height: 1.95; color: #a2a2aa; font-size: 14px; }
+.left ul { padding-left: 0; list-style: none; color: var(--gallery-dim); font-size: 13px;
+  line-height: 2.1; font-family: var(--gallery-mono); letter-spacing: .06em; }
+.left ul li::before { content: "▸ "; color: rgba(255, 255, 255, .5); }
 .right { width: 400px; }
-.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
-.role { border: 1px solid #e6e0d8; border-radius: 10px; padding: 10px 12px; cursor: pointer;
-  transition: .2s; background: #fbfaf8; }
-.role.active { border-color: var(--gallery-accent); background: #f6ede4; }
-.role strong { display: block; font-size: 14px; }
-.role span { font-size: 12px; color: #8a8278; }
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-bottom: 18px;
+  background: var(--gallery-line); border: 1px solid var(--gallery-line); }
+.role { padding: 12px; cursor: pointer; background: #0a0a0c; transition: background .2s, box-shadow .2s; }
+.role:hover { background: rgba(255, 255, 255, .05); }
+.role.active { background: #f2f2f3; }
+.role.active strong { color: #060607; }
+.role.active span { color: #4a4a52; }
+.role strong { display: block; font-size: 14px; letter-spacing: .1em; color: #e6e6e6; }
+.role span { font-family: var(--gallery-mono); font-size: 11px; color: var(--gallery-dim); }
 .submit { width: 100%; margin-top: 8px; }
-.tip { margin-top: 12px; }
+.tip { margin-top: 14px; line-height: 1.7; }
 .captcha { display: flex; width: 100%; gap: 10px; align-items: center; }
-.captcha-img { width: 132px; height: 44px; border: 1px solid #e6e0d8; border-radius: 6px;
-  cursor: pointer; background: #f5f7fa; }
+.captcha-img { width: 132px; height: 44px; border: 1px solid var(--gallery-line);
+  cursor: pointer; background: #0b0b0e; filter: grayscale(1) contrast(1.1); }
 </style>

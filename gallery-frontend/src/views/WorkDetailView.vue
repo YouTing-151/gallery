@@ -196,18 +196,25 @@ onMounted(() => {
 </script>
 
 <style scoped>
-h1 { font-size: 26px; margin: 0 0 8px; }
-.cover { height: 380px; border-radius: 12px; background: #eee7de center/cover no-repeat;
-  margin: 18px 0; display: flex; align-items: center; justify-content: center; }
-.content { line-height: 2; color: #4f4840; white-space: pre-wrap; }
-.resource { display: inline-block; margin-top: 12px; font-size: 14px; color: var(--gallery-accent); }
-.ops { display: flex; gap: 12px; margin-top: 20px; }
-.comments { margin-top: 22px; }
-.editor { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; margin-bottom: 20px; }
+h1 { margin: 0 0 10px; font-family: var(--gallery-mono); font-size: 26px;
+  letter-spacing: .1em; color: #fff; }
+.cover { height: 400px; margin: 20px 0; border: 1px solid var(--gallery-line);
+  background: #0d0d10 center/cover no-repeat;
+  filter: grayscale(1) contrast(1.06); display: flex; align-items: center; justify-content: center;
+  transition: filter .4s; }
+.cover:hover { filter: grayscale(0) contrast(1); }
+.content { line-height: 2; color: #a8a8b0; white-space: pre-wrap; font-size: 14px; }
+.resource { display: inline-block; margin-top: 14px; font-family: var(--gallery-mono);
+  font-size: 12px; letter-spacing: .1em; color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, .5); padding-bottom: 2px; }
+.ops { display: flex; gap: 12px; margin-top: 24px; padding-top: 20px;
+  border-top: 1px solid var(--gallery-line); }
+.comments { margin-top: 24px; }
+.editor { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; margin-bottom: 22px; }
 .list { list-style: none; margin: 0; padding: 0; }
-.list li { padding: 14px 0; border-bottom: 1px solid #f0ebe4; }
+.list li { padding: 16px 0; border-bottom: 1px solid rgba(255, 255, 255, .08); }
 .head { display: flex; align-items: center; gap: 12px; }
-.head strong { font-size: 14px; }
-.body { margin: 8px 0 0; line-height: 1.9; color: #4f4840; white-space: pre-wrap; }
-.pager { display: flex; justify-content: center; margin-top: 20px; }
+.head strong { font-size: 14px; letter-spacing: .05em; }
+.body { margin: 8px 0 0; line-height: 1.95; color: #a8a8b0; white-space: pre-wrap; font-size: 14px; }
+.pager { display: flex; justify-content: center; margin-top: 22px; }
 </style>

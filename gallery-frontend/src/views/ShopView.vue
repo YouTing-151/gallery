@@ -108,8 +108,7 @@ onMounted(load)
 
 <style scoped>
 .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-h3 { margin: 12px 0 6px; font-size: 16px; }
-.thumb { height: 150px; border-radius: 10px; background: #eee7de center/cover no-repeat; }
+h3 { margin: 14px 0 6px; font-size: 15px; letter-spacing: .04em; color: #f0f0f2; }
 .row { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0; }
-.price { color: var(--gallery-accent); font-weight: 700; }
+.price { font-family: var(--gallery-mono); color: #fff; font-weight: 700; letter-spacing: .06em; }
 </style>

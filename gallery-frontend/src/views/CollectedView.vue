@@ -42,6 +42,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.work h3 { margin: 12px 0 4px; font-size: 16px; }
-.thumb { height: 150px; border-radius: 10px; background: #eee7de center/cover no-repeat; }
+.work { display: block; }
+.work h3 { margin: 14px 0 4px; font-size: 15px; letter-spacing: .04em; color: #f0f0f2; }
 </style>

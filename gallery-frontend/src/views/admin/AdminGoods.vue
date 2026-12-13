@@ -186,9 +186,10 @@ onMounted(load)
 <style scoped>
 .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .filters { display: flex; gap: 10px; }
-.thumb { width: 52px; height: 52px; border-radius: 8px; background: #eee7de center/cover no-repeat; }
-.uploader { width: 120px; height: 120px; border: 1px dashed #d9d2c8; border-radius: 10px;
-  display: flex; align-items: center; justify-content: center; color: #a39a8f; font-size: 13px;
-  background: #fbfaf8 center/cover no-repeat; }
+.thumb { width: 52px; height: 52px; border: 1px solid var(--gallery-line);
+  background: #0d0d10 center/cover no-repeat; filter: grayscale(1); }
+.uploader { width: 120px; height: 120px; border: 1px dashed rgba(255, 255, 255, .25);
+  display: flex; align-items: center; justify-content: center; color: var(--gallery-dim);
+  font-size: 13px; background: rgba(255, 255, 255, .02) center/cover no-repeat; }
 .pager { margin-top: 16px; justify-content: center; }
 </style>

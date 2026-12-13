@@ -36,9 +36,19 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.admin { display: flex; gap: 24px; max-width: 1240px; margin: 0 auto; padding: 24px 16px 60px; }
+.admin { position: relative; z-index: 3; display: flex; gap: 24px; max-width: 1240px;
+  margin: 0 auto; padding: 28px 20px 60px; }
 aside { width: 190px; flex-shrink: 0; }
-aside h3 { font-size: 16px; margin: 4px 0 14px; color: var(--gallery-accent); letter-spacing: .08em; }
-.menu { border-radius: 12px; overflow: hidden; border: 1px solid #e6e0d8; }
+aside h3 { margin: 4px 0 14px; font-family: var(--gallery-mono); font-size: 13px;
+  letter-spacing: .22em; color: #fff; text-transform: uppercase; }
+.menu { border: 1px solid var(--gallery-line); background: transparent; }
+.menu :deep(.el-menu-item) {
+  font-family: var(--gallery-mono); font-size: 13px; letter-spacing: .08em;
+  border-bottom: 1px solid rgba(255, 255, 255, .07); height: 46px;
+}
+.menu :deep(.el-menu-item.is-active) {
+  background: #f2f2f3; color: #060607; font-weight: 700;
+}
+.menu :deep(.el-menu-item:hover) { background: rgba(255, 255, 255, .06); }
 .content { flex: 1; min-width: 0; }
 </style>

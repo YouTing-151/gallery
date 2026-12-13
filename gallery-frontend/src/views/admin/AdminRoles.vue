@@ -96,9 +96,9 @@ onMounted(async () => {
 
 <style scoped>
 .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
-.role-card { border: 1px solid #e6e0d8; border-radius: 12px; padding: 16px; background: #fbfaf8; }
+.role-card { border: 1px solid var(--gallery-line); padding: 16px; background: rgba(255, 255, 255, .03); }
 .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .group { margin-bottom: 18px; }
 .group-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
-  border-bottom: 1px dashed #e6e0d8; padding-bottom: 6px; }
+  border-bottom: 1px dashed rgba(255, 255, 255, .16); padding-bottom: 6px; }
 </style>

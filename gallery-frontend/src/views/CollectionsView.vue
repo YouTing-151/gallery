@@ -52,14 +52,15 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.hint { margin: -8px 0 16px; }
+.hint { margin: -8px 0 18px; }
 .tree-card { padding: 8px 12px; }
 .tree { list-style: none; margin: 0; padding: 0; }
 .tree li { list-style: none; }
-.node { display: flex; align-items: center; gap: 10px; padding: 12px 10px;
-  border-radius: 10px; font-size: 15px; }
-.node:hover { background: #faf7f2; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gallery-accent); flex-shrink: 0; }
-.name { font-weight: 600; }
+.node { display: flex; align-items: center; gap: 12px; padding: 14px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07); font-size: 15px;
+  transition: background .2s, padding-left .2s; }
+.node:hover { background: rgba(255, 255, 255, .05); padding-left: 18px; }
+.dot { width: 6px; height: 6px; background: #fff; transform: rotate(45deg); flex-shrink: 0; }
+.name { font-weight: 600; letter-spacing: .06em; }
 .go { margin-left: auto; }
 </style>

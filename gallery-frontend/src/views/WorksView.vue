@@ -107,12 +107,13 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
-.work h3 { margin: 12px 0 4px; font-size: 16px; }
-.thumb { position: relative; height: 160px; border-radius: 10px;
-  background: #eee7de center/cover no-repeat; }
-.type-tag { position: absolute; left: 10px; top: 10px; font-size: 12px; color: #fff;
-  background: rgba(42,38,34,.62); border-radius: 6px; padding: 2px 8px; }
-.meta { display: flex; gap: 14px; margin-top: 6px; }
-.pager { display: flex; justify-content: center; margin-top: 26px; }
+.filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
+.work { display: block; }
+.work h3 { margin: 14px 0 4px; font-size: 15px; letter-spacing: .04em; color: #f0f0f2; }
+.thumb { position: relative; height: 160px; }
+.type-tag { position: absolute; left: 0; top: 0; font-family: var(--gallery-mono);
+  font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: #060607;
+  background: #ececed; padding: 3px 8px; }
+.meta { display: flex; gap: 16px; margin-top: 8px; }
+.pager { display: flex; justify-content: center; margin-top: 28px; }
 </style>
