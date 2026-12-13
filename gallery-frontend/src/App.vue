@@ -4,7 +4,9 @@
       <router-link to="/" class="brand">听雨画廊</router-link>
       <nav class="links">
         <router-link to="/">主页</router-link>
+        <router-link to="/works">作品</router-link>
         <router-link to="/collections">合集</router-link>
+        <router-link to="/collected">我的收藏</router-link>
         <router-link to="/shop">小店</router-link>
         <router-link to="/orders">我的订单</router-link>
         <router-link to="/addresses">地址</router-link>

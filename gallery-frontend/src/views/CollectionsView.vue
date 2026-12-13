@@ -1,32 +1,65 @@
 <template>
   <div class="page">
     <h2 class="section-title">作品合集</h2>
-    <div v-if="list.length" class="grid">
-      <div v-for="c in list" :key="c.id" class="card">
-        <div class="thumb" :style="c.cover ? { backgroundImage: `url(${c.cover})` } : {}"></div>
-        <h3>{{ c.name }}</h3>
-        <p class="muted">{{ c.description || '暂无简介' }}</p>
-        <span class="muted">{{ c.workCount ?? 0 }} 件作品</span>
-      </div>
+    <p class="muted hint">合集支持无限嵌套，点击任意一级查看该合集下的作品</p>
+
+    <div v-if="flatTree.length" class="card tree-card">
+      <ul class="tree">
+        <li v-for="node in flatTree" :key="node.id" :style="{ paddingLeft: node.depth * 22 + 'px' }">
+          <router-link class="node" :to="{ path: '/works', query: { collectionId: node.id } }">
+            <span class="dot"></span>
+            <span class="name">{{ node.name }}</span>
+            <span v-if="node.children && node.children.length" class="muted">
+              {{ node.children.length }} 个子合集
+            </span>
+            <span class="muted go">查看作品 →</span>
+          </router-link>
+        </li>
+      </ul>
     </div>
-    <div v-else class="empty card">合集模块由队友开发中，接口就绪后自动显示</div>
+
+    <div v-else class="empty card">还没有合集</div>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { collectionApi } from '../api'
 
-const list = ref([])
+const tree = ref([])
+
+// 把树压平成带层级的一维数组，方便用 paddingLeft 表现嵌套层级
+const flatTree = computed(() => {
+  const rows = []
+  const walk = (nodes, depth) => {
+    for (const node of nodes || []) {
+      rows.push({ ...node, depth })
+      if (node.children?.length) walk(node.children, depth + 1)
+    }
+  }
+  walk(tree.value, 0)
+  return rows
+})
+
 onMounted(async () => {
   try {
-    const res = await collectionApi.page({ page: 1, size: 20 })
-    list.value = res.data?.list || []
-  } catch (e) { list.value = [] }
+    const res = await collectionApi.tree()
+    tree.value = Array.isArray(res.data) ? res.data : []
+  } catch (e) {
+    tree.value = []
+  }
 })
 </script>
 
 <style scoped>
-h3 { margin: 12px 0 6px; font-size: 16px; }
-.thumb { height: 140px; border-radius: 10px; background: #eee7de center/cover no-repeat; }
+.hint { margin: -8px 0 16px; }
+.tree-card { padding: 8px 12px; }
+.tree { list-style: none; margin: 0; padding: 0; }
+.tree li { list-style: none; }
+.node { display: flex; align-items: center; gap: 10px; padding: 12px 10px;
+  border-radius: 10px; font-size: 15px; }
+.node:hover { background: #faf7f2; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gallery-accent); flex-shrink: 0; }
+.name { font-weight: 600; }
+.go { margin-left: auto; }
 </style>

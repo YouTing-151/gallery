@@ -23,12 +23,15 @@
       <h2 class="section-title">最新作品</h2>
       <div v-if="works.length" class="grid">
         <router-link v-for="w in works" :key="w.id" :to="`/works/${w.id}`" class="card work">
-          <div class="thumb" :style="w.cover ? { backgroundImage: `url(${w.cover})` } : {}"></div>
+          <div class="thumb" :style="w.coverUrl ? { backgroundImage: `url(${w.coverUrl})` } : {}"></div>
           <h3>{{ w.title }}</h3>
-          <p class="muted">{{ w.summary || '查看作品详情' }}</p>
+          <p class="muted">{{ w.collectionName || w.content || '查看作品详情' }}</p>
         </router-link>
       </div>
-      <div v-else class="empty">作品模块由队友开发中，接口就绪后这里会自动显示</div>
+      <div v-else class="empty">还没有作品</div>
+      <div class="more">
+        <el-button @click="$router.push('/works')">查看全部作品</el-button>
+      </div>
     </section>
 
     <section class="block">

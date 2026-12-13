@@ -4,8 +4,10 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 const routes = [
   { path: '/login', component: () => import('../views/LoginView.vue'), meta: { public: true } },
   { path: '/', component: () => import('../views/HomeView.vue') },
+  { path: '/works', component: () => import('../views/WorksView.vue') },
   { path: '/works/:id', component: () => import('../views/WorkDetailView.vue') },
   { path: '/collections', component: () => import('../views/CollectionsView.vue') },
+  { path: '/collected', component: () => import('../views/CollectedView.vue') },
   { path: '/shop', component: () => import('../views/ShopView.vue') },
   { path: '/orders', component: () => import('../views/OrdersView.vue') },
   { path: '/addresses', component: () => import('../views/AddressView.vue') },
