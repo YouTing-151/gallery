@@ -137,9 +137,9 @@ async function onReward() {
 
 .hero-title {
   margin: 10px 0 6px;
-  font-family: var(--gallery-mono);
+  font-family: var(--font-art);
   font-size: clamp(46px, 7vw, 82px);
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1;
   letter-spacing: .16em;
   color: #fff;

@@ -140,8 +140,8 @@ async function onRegister() {
 .login-wrap { display: flex; min-height: calc(100vh - 66px); align-items: center;
   justify-content: center; gap: 64px; padding: 40px 24px; flex-wrap: wrap; }
 .left { max-width: 440px; }
-.left h1 { margin: 10px 0 18px; font-family: var(--gallery-mono); font-size: 56px;
-  font-weight: 800; letter-spacing: .2em; line-height: 1; color: #fff;
+.left h1 { margin: 10px 0 18px; font-family: var(--font-art); font-size: 56px;
+  font-weight: 900; letter-spacing: .2em; line-height: 1; color: #fff;
   text-shadow: 2px 0 rgba(0, 255, 255, .16), -2px 0 rgba(255, 0, 110, .14); }
 .left p { line-height: 1.95; color: #a2a2aa; font-size: 14px; }
 .left ul { padding-left: 0; list-style: none; color: var(--gallery-dim); font-size: 13px;

@@ -73,9 +73,9 @@ main { position: relative; z-index: 3; }
 /* LOGO：等宽大字 + 低饱和色差错位，只在悬停时出现 */
 .brand {
   position: relative;
-  font-family: var(--gallery-mono);
+  font-family: var(--font-art);
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: .34em;
   color: #fff;
   padding-left: 12px;

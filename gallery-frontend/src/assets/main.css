@@ -12,6 +12,8 @@
   --gallery-line-strong: rgba(255, 255, 255, .42);
   --gallery-accent: #ffffff;
   --gallery-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", "Courier New", monospace;
+  /* GALLERY 标题艺术装饰字体，加载失败回退等宽 */
+  --font-art: "Orbitron", "JetBrains Mono", "Cascadia Mono", "Consolas", monospace;
 }
 
 * { box-sizing: border-box; }
@@ -21,6 +23,7 @@ html, body { height: 100%; }
 body {
   margin: 0;
   font-family: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-weight: 500;
   color: var(--gallery-ink);
   background-color: var(--gallery-bg);
   /* 细网格底纹，制造冷硬的机房感 */
@@ -93,7 +96,7 @@ a.card:hover {
 }
 
 /* ---------- 文字 ---------- */
-h1, h2, h3, h4 { font-weight: 700; letter-spacing: .06em; }
+h1, h2, h3, h4 { font-weight: 800; letter-spacing: .06em; }
 
 .section-title {
   display: flex;
@@ -283,3 +286,18 @@ html.dark .el-message .el-message__icon,
 html.dark .el-message .el-message__content { color: #e6e6e6 !important; }
 
 img { max-width: 100%; }
+
+/* ---------- 全局字重加粗（仅调粗细，不改配色与布局） ---------- */
+.muted, .kicker, .empty, .who, .links a, .section-title { font-weight: 600; }
+
+html.dark .el-button,
+html.dark .el-menu,
+html.dark .el-table,
+html.dark .el-tag,
+html.dark .el-pagination,
+html.dark .el-tabs__item,
+html.dark .el-input,
+html.dark .el-select,
+html.dark .el-dialog__title,
+html.dark .el-message__content,
+html.dark .el-form-item__label { font-weight: 500; }
