@@ -31,8 +31,8 @@ public class CollectionController {
         this.albumService = albumService;
     }
 
+    /** 合集列表对游客开放 */
     @GetMapping
-    @PreAuthorize("@perm.has('collection:list')")
     public Result<List<CollectionVO>> list(@RequestParam(defaultValue = "true") boolean tree) {
         return Result.success(tree ? albumService.tree() : albumService.list());
     }

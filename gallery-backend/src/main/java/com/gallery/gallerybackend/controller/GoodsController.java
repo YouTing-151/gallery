@@ -33,14 +33,13 @@ public class GoodsController {
         this.goodsService = goodsService;
     }
 
+    /** 商品列表/详情对游客开放，增删改仍需权限 */
     @GetMapping
-    @PreAuthorize("@perm.has('goods:list')")
     public Result<PageResult<GoodsVO>> page(GoodsQuery query) {
         return Result.success(goodsService.page(query));
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("@perm.has('goods:list')")
     public Result<GoodsVO> detail(@PathVariable Long id) {
         return Result.success(goodsService.detail(id));
     }

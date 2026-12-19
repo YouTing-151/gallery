@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 订单接口：状态流转 pending -> paid -> shipped -> done / cancelled
+ * 订单接口：状态流转 pending -> paid -> shipped -> done / cancelled / refunded
  */
 @RestController
 @RequestMapping("/api/orders")
@@ -72,6 +72,14 @@ public class OrderController {
     @PreAuthorize("@perm.has('order:cancel')")
     public Result<Void> cancel(@PathVariable Long id) {
         orderService.cancel(id);
+        return Result.success();
+    }
+
+    /** 客服操作：退货退款（已付款/已发货 → 已退款，回补库存） */
+    @PutMapping("/{id}/refund")
+    @PreAuthorize("@perm.has('order:refund')")
+    public Result<Void> refund(@PathVariable Long id) {
+        orderService.refund(id);
         return Result.success();
     }
 }

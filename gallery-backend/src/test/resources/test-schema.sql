@@ -15,6 +15,10 @@ DROP TABLE IF EXISTS notice;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS address;
 DROP TABLE IF EXISTS goods;
+DROP TABLE IF EXISTS message;
+DROP TABLE IF EXISTS conversation;
+DROP TABLE IF EXISTS report;
+DROP TABLE IF EXISTS comment_like;
 DROP TABLE IF EXISTS comment;
 DROP TABLE IF EXISTS user_collect;
 DROP TABLE IF EXISTS user_like;
@@ -92,8 +96,53 @@ CREATE TABLE comment (
     work_id     BIGINT NOT NULL,
     user_id     BIGINT NOT NULL,
     content     VARCHAR(500) NOT NULL,
+    rating      TINYINT NOT NULL DEFAULT 5,
+    like_count  INT NOT NULL DEFAULT 0,
     create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE comment_like (
+    id          BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    comment_id  BIGINT NOT NULL,
+    user_id     BIGINT NOT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_comment_user UNIQUE (comment_id, user_id)
+);
+
+CREATE TABLE report (
+    id           BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    reporter_id  BIGINT NOT NULL,
+    target_type  VARCHAR(20) NOT NULL,
+    target_id    BIGINT NOT NULL,
+    reason       VARCHAR(50) NOT NULL,
+    detail       VARCHAR(500) DEFAULT NULL,
+    status       VARCHAR(20) NOT NULL DEFAULT 'pending',
+    handler_id   BIGINT DEFAULT NULL,
+    handle_note  VARCHAR(255) DEFAULT NULL,
+    handle_time  DATETIME DEFAULT NULL,
+    create_time  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE conversation (
+    id           BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    type         VARCHAR(20) NOT NULL,
+    user_a_id    BIGINT NOT NULL,
+    user_b_id    BIGINT NOT NULL DEFAULT 0,
+    last_message VARCHAR(500) DEFAULT NULL,
+    last_time    DATETIME DEFAULT NULL,
+    create_time  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_conv UNIQUE (type, user_a_id, user_b_id)
+);
+
+CREATE TABLE message (
+    id              BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    conversation_id BIGINT NOT NULL,
+    from_user_id    BIGINT NOT NULL,
+    content         VARCHAR(500) NOT NULL,
+    is_read         TINYINT NOT NULL DEFAULT 0,
+    create_time     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE goods (

@@ -3,6 +3,7 @@ package com.gallery.gallerybackend.controller;
 import com.gallery.gallerybackend.common.Result;
 import com.gallery.gallerybackend.common.audit.Audit;
 import com.gallery.gallerybackend.dto.PageResult;
+import com.gallery.gallerybackend.dto.ResetPasswordRequest;
 import com.gallery.gallerybackend.dto.UserCreateRequest;
 import com.gallery.gallerybackend.dto.UserQuery;
 import com.gallery.gallerybackend.dto.UserRoleAssignRequest;
@@ -82,6 +83,15 @@ public class UserAdminController {
     @Audit(module = "用户管理", action = "删除用户")
     public Result<Void> delete(@PathVariable Long id) {
         userAdminService.delete(id);
+        return Result.success();
+    }
+
+    /** 重置登录密码：博主可重置管理员/客服/访客，管理员只能重置访客 */
+    @PutMapping("/{id}/password")
+    @PreAuthorize("@perm.has('user:update')")
+    @Audit(module = "用户管理", action = "重置密码")
+    public Result<Void> resetPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordRequest request) {
+        userAdminService.resetPassword(id, request.getPassword());
         return Result.success();
     }
 }

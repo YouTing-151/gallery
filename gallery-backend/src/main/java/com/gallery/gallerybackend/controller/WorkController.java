@@ -30,15 +30,14 @@ public class WorkController {
         this.workService = workService;
     }
 
+    /** 作品列表对游客开放（SecurityConfig 已放行 GET） */
     @GetMapping
-    @PreAuthorize("@perm.has('work:list')")
     public Result<PageResult<WorkVO>> page(WorkQuery query) {
         return Result.success(workService.page(query));
     }
 
     /** 路径限定为数字，避免与 /api/works/collected 等字面量路径冲突 */
     @GetMapping("/{id:\\d+}")
-    @PreAuthorize("@perm.has('work:list')")
     public Result<WorkVO> detail(@PathVariable Long id) {
         return Result.success(workService.detail(id));
     }

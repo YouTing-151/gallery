@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gallery.gallerybackend.mapper.ConversationMapper">
+
+    <resultMap id="convMap" type="com.gallery.gallerybackend.entity.Conversation">
+        <id column="id" property="id"/>
+        <result column="type" property="type"/>
+        <result column="user_a_id" property="userAId"/>
+        <result column="user_b_id" property="userBId"/>
+        <result column="last_message" property="lastMessage"/>
+        <result column="last_time" property="lastTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="convVoColumns">
+        c.id            AS id,
+        c.type          AS type,
+        c.user_a_id     AS userAId,
+        ua.nickname     AS userANickname,
+        ua.avatar       AS userAAvatar,
+        c.user_b_id     AS userBId,
+        ub.nickname     AS userBNickname,
+        ub.avatar       AS userBAvatar,
+        c.last_message  AS lastMessage,
+        c.last_time     AS lastTime
+    </sql>
+
+    <select id="selectById" resultMap="convMap">
+        SELECT id, type, user_a_id, user_b_id, last_message, last_time, create_time, update_time
+        FROM conversation WHERE id = #{id}
+    </select>
+
+    <select id="selectByPair" resultMap="convMap">
+        SELECT id, type, user_a_id, user_b_id, last_message, last_time, create_time, update_time
+        FROM conversation
+        WHERE type = #{type} AND user_a_id = #{userAId} AND user_b_id = #{userBId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO conversation (type, user_a_id, user_b_id, last_message, last_time)
+        VALUES (#{type}, #{userAId}, #{userBId}, #{lastMessage}, #{lastTime})
+    </insert>
+
+    <update id="touch">
+        UPDATE conversation SET last_message = #{lastMessage}, last_time = #{lastTime}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectMine" resultType="com.gallery.gallerybackend.dto.ConversationVO">
+        SELECT <include refid="convVoColumns"/>,
+               (SELECT COUNT(1) FROM message m
+                 WHERE m.conversation_id = c.id AND m.from_user_id &lt;&gt; #{userId} AND m.is_read = 0) AS unread
+        FROM conversation c
+        LEFT JOIN `user` ua ON ua.id = c.user_a_id
+        LEFT JOIN `user` ub ON ub.id = c.user_b_id
+        WHERE (c.type = 'private' AND (c.user_a_id = #{userId} OR c.user_b_id = #{userId}))
+           OR (c.type = 'service' AND c.user_a_id = #{userId})
+        ORDER BY COALESCE(c.last_time, c.create_time) DESC, c.id DESC
+    </select>
+
+    <select id="selectServicePage" resultType="com.gallery.gallerybackend.dto.ConversationVO">
+        SELECT <include refid="convVoColumns"/>,
+               (SELECT COUNT(1) FROM message m
+                 WHERE m.conversation_id = c.id AND m.from_user_id = c.user_a_id AND m.is_read = 0) AS unread
+        FROM conversation c
+        LEFT JOIN `user` ua ON ua.id = c.user_a_id
+        LEFT JOIN `user` ub ON ub.id = c.user_b_id
+        WHERE c.type = 'service'
+        ORDER BY COALESCE(c.last_time, c.create_time) DESC, c.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countService" resultType="int">
+        SELECT COUNT(1) FROM conversation WHERE type = 'service'
+    </select>
+
+    <select id="selectPrivatePage" resultType="com.gallery.gallerybackend.dto.ConversationVO">
+        SELECT <include refid="convVoColumns"/>,
+               (SELECT COUNT(1) FROM message m
+                 WHERE m.conversation_id = c.id AND m.from_user_id &lt;&gt; #{viewerId} AND m.is_read = 0) AS unread
+        FROM conversation c
+        LEFT JOIN `user` ua ON ua.id = c.user_a_id
+        LEFT JOIN `user` ub ON ub.id = c.user_b_id
+        WHERE c.type = 'private'
+        ORDER BY COALESCE(c.last_time, c.create_time) DESC, c.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPrivate" resultType="int">
+        SELECT COUNT(1) FROM conversation WHERE type = 'private'
+    </select>
+</mapper>

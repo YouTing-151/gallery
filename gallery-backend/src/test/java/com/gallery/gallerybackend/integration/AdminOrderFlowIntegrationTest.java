@@ -104,9 +104,10 @@ class AdminOrderFlowIntegrationTest {
     }
 
     @Test
-    @DisplayName("分配角色后权限即时生效：同一 Token 从 403 变为可新增商品")
+    @DisplayName("分配角色后权限即时生效：同一 Token 从 403 变为可访问新角色权限")
     void assignRoleTakesEffectImmediately() throws Exception {
         String adminToken = login("it_admin", "admin");
+        String bloggerToken = login("it_blogger", "blogger");
         // 1. 先造一个 user 角色的账号
         String createBody = objectMapper.writeValueAsString(Map.of(
                 "account", "it_role01",
@@ -130,21 +131,19 @@ class AdminOrderFlowIntegrationTest {
                         .content(goodsBody("角色变更前商品")))
                 .andExpect(status().isForbidden());
 
-        // 3. 管理员改为 blogger 角色（服务端主动失效授权缓存）
+        // 3. 由博主把该访客改为客服角色（管理员只能管理访客账号，不能分配角色；服务端主动失效授权缓存）
         mockMvc.perform(put("/api/admin/users/" + userId + "/roles")
-                        .header(AUTH_HEADER, "Bearer " + adminToken)
+                        .header(AUTH_HEADER, "Bearer " + bloggerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("roleCodes", List.of("blogger")))))
+                        .content(objectMapper.writeValueAsString(Map.of("roleCodes", List.of("service")))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
 
-        // 4. 同一个 Token 再试，权限已生效
-        mockMvc.perform(post("/api/goods")
-                        .header(AUTH_HEADER, "Bearer " + userToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(goodsBody("角色变更后商品")))
+        // 4. 同一个 Token 再查权限，客服的 goods:update 已经即时生效
+        mockMvc.perform(get("/api/auth/me")
+                        .header(AUTH_HEADER, "Bearer " + userToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200));
+                .andExpect(jsonPath("$.data.permissions", hasItem("goods:update")));
     }
 
     @Test

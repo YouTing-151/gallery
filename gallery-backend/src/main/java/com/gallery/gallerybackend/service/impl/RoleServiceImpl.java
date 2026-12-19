@@ -73,12 +73,17 @@ public class RoleServiceImpl implements RoleService {
         return role.getId();
     }
 
+    private static final String ROLE_BLOGGER = "blogger";
+
     @Override
     @Transactional
     public void update(Long id, RoleRequest request) {
         Role role = roleMapper.selectById(id);
         if (role == null) {
             throw new BusinessException(ResultCode.NOT_FOUND, "角色不存在");
+        }
+        if (ROLE_BLOGGER.equals(role.getCode())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "博主角色固定拥有全部权限，不能修改");
         }
         role.setName(request.getName());
         role.setDescription(request.getDescription());
@@ -91,6 +96,9 @@ public class RoleServiceImpl implements RoleService {
         Role role = roleMapper.selectById(id);
         if (role == null) {
             throw new BusinessException(ResultCode.NOT_FOUND, "角色不存在");
+        }
+        if (ROLE_BLOGGER.equals(role.getCode())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "博主角色固定拥有全部权限，不能删除");
         }
         if (roleMapper.countUserByRoleId(id) > 0) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "该角色下还有用户，无法删除");
@@ -107,6 +115,10 @@ public class RoleServiceImpl implements RoleService {
         Role role = roleMapper.selectById(id);
         if (role == null) {
             throw new BusinessException(ResultCode.NOT_FOUND, "角色不存在");
+        }
+        if (ROLE_BLOGGER.equals(role.getCode())) {
+            // 博主是站点主人，始终固定拥有全部权限（包括以后新增的权限），不允许收窄或修改
+            throw new BusinessException(ResultCode.FORBIDDEN, "博主角色固定拥有全部权限，不能修改");
         }
         List<Permission> permissions = new ArrayList<>();
         for (String code : permissionCodes == null ? List.<String>of() : permissionCodes) {

@@ -14,6 +14,7 @@ import com.gallery.gallerybackend.entity.UserRole;
 import com.gallery.gallerybackend.mapper.RoleMapper;
 import com.gallery.gallerybackend.mapper.UserMapper;
 import com.gallery.gallerybackend.mapper.UserRoleMapper;
+import com.gallery.gallerybackend.security.LoginUser;
 import com.gallery.gallerybackend.security.SecurityUtils;
 import com.gallery.gallerybackend.service.UserAdminService;
 import com.gallery.gallerybackend.util.PasswordUtil;
@@ -22,12 +23,29 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
- * 用户管理实现：分页查询、增删改、禁用/启用、分配角色
+ * 用户管理实现：分页查询、增删改、禁用/启用、分配角色、重置密码。
+ * 账号管理按操作者身份分权：
+ * - 博主：可管理 管理员 / 客服 / 访客 账号，不能创建或修改其他博主账号；
+ * - 管理员：只能管理 访客（user）账号，不能操作管理员/客服/博主账号；
+ * - 其他身份：无任何管理范围（接口权限层已拦截）。
  */
 @Service
 public class UserAdminServiceImpl implements UserAdminService {
+
+    private static final String ROLE_BLOGGER = "blogger";
+
+    private static final String ROLE_ADMIN = "admin";
+
+    private static final String ROLE_USER = "user";
+
+    /** 博主可管理的角色范围 */
+    private static final Set<String> BLOGGER_MANAGED_ROLES = Set.of(ROLE_ADMIN, "service", ROLE_USER);
+
+    /** 管理员可管理的角色范围：仅访客 */
+    private static final Set<String> ADMIN_MANAGED_ROLES = Set.of(ROLE_USER);
 
     private final UserMapper userMapper;
 
@@ -47,6 +65,18 @@ public class UserAdminServiceImpl implements UserAdminService {
 
     @Override
     public PageResult<UserVO> page(UserQuery query) {
+        boolean blogger = isBlogger(SecurityUtils.currentUser());
+        Set<String> scope = manageableRoles();
+        if (!blogger) {
+            // 管理员只能看到访客账号：忽略前端传入的角色条件，强制按 user 过滤
+            if (query.getRole() != null && !query.getRole().isEmpty() && !scope.contains(query.getRole())) {
+                return PageResult.of(new ArrayList<>(), 0, query.getPage(), query.getSize());
+            }
+            query.setRole(ROLE_USER);
+        } else if (query.getRole() != null && !query.getRole().isEmpty() && !scope.contains(query.getRole())) {
+            // 博主筛选博主账号无意义，直接返回空
+            return PageResult.of(new ArrayList<>(), 0, query.getPage(), query.getSize());
+        }
         List<User> users = userMapper.selectPage(query.getKeyword(), query.getRole(), query.getStatus(),
                 query.getOffset(), query.getSize());
         int total = userMapper.countPage(query.getKeyword(), query.getRole(), query.getStatus());
@@ -59,10 +89,7 @@ public class UserAdminServiceImpl implements UserAdminService {
 
     @Override
     public UserVO detail(Long id) {
-        User user = userMapper.selectById(id);
-        if (user == null) {
-            throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
-        }
+        User user = getManageableUser(id);
         return toVO(user);
     }
 
@@ -72,7 +99,7 @@ public class UserAdminServiceImpl implements UserAdminService {
         if (userMapper.selectByAccount(request.getAccount()) != null) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "该账号已存在");
         }
-        List<Role> roles = resolveRoles(request.getRoleCodes());
+        List<Role> roles = resolveRoles(request.getRoleCodes(), true);
 
         User user = new User();
         user.setAccount(request.getAccount());
@@ -85,7 +112,7 @@ public class UserAdminServiceImpl implements UserAdminService {
         user.setStatus(1);
         userMapper.insert(user);
 
-        userMapper.updateUserCode(user.getId(), String.format("U%05d", user.getId()));
+        userMapper.updateUserCode(user.getId(), UserServiceImpl.userCode(user.getRole(), user.getId()));
         for (Role role : roles) {
             userRoleMapper.insert(new UserRole(user.getId(), role.getId()));
         }
@@ -95,10 +122,7 @@ public class UserAdminServiceImpl implements UserAdminService {
     @Override
     @Transactional
     public void update(Long id, UserUpdateRequest request) {
-        User user = userMapper.selectById(id);
-        if (user == null) {
-            throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
-        }
+        User user = getManageableUser(id);
         User update = new User();
         update.setId(id);
         update.setNickname(request.getNickname() == null ? user.getNickname() : request.getNickname());
@@ -120,6 +144,9 @@ public class UserAdminServiceImpl implements UserAdminService {
         if (SecurityUtils.currentUserId().equals(id)) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "不能操作自己的账号状态");
         }
+        if (!manageableRoles().contains(user.getRole())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "无权操作该角色的账号");
+        }
         userMapper.updateStatus(id, status);
         userAuthorityCache.evict(id);
     }
@@ -127,11 +154,8 @@ public class UserAdminServiceImpl implements UserAdminService {
     @Override
     @Transactional
     public void assignRoles(Long id, List<String> roleCodes) {
-        User user = userMapper.selectById(id);
-        if (user == null) {
-            throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
-        }
-        List<Role> roles = resolveRoles(roleCodes);
+        User user = getManageableUser(id);
+        List<Role> roles = resolveRoles(roleCodes, true);
         userRoleMapper.deleteByUserId(id);
         for (Role role : roles) {
             userRoleMapper.insert(new UserRole(id, role.getId()));
@@ -150,27 +174,74 @@ public class UserAdminServiceImpl implements UserAdminService {
 
     @Override
     @Transactional
+    public void resetPassword(Long id, String rawPassword) {
+        if (rawPassword == null || rawPassword.isBlank()) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "新密码不能为空");
+        }
+        getManageableUser(id);
+        userMapper.updatePassword(id, PasswordUtil.encode(rawPassword));
+        userAuthorityCache.evict(id);
+    }
+
+    @Override
+    @Transactional
     public void delete(Long id) {
         if (SecurityUtils.currentUserId().equals(id)) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "不能删除自己的账号");
         }
-        if (userMapper.selectById(id) == null) {
-            throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
-        }
+        getManageableUser(id);
         userRoleMapper.deleteByUserId(id);
         userMapper.deleteById(id);
         userAuthorityCache.evict(id);
     }
 
-    private List<Role> resolveRoles(List<String> roleCodes) {
+    /**
+     * 查询目标账号，并校验当前登录者是否有权操作该账号
+     */
+    private User getManageableUser(Long id) {
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
+        }
+        if (!manageableRoles().contains(user.getRole())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "无权操作该角色的账号");
+        }
+        return user;
+    }
+
+    private boolean isBlogger(LoginUser current) {
+        if (ROLE_BLOGGER.equals(current.getRole())) {
+            return true;
+        }
+        return current.getRoles() != null && current.getRoles().contains(ROLE_BLOGGER);
+    }
+
+    /**
+     * 当前登录者可管理的角色集合（博主 > 管理员）
+     */
+    private Set<String> manageableRoles() {
+        LoginUser current = SecurityUtils.currentUser();
+        if (isBlogger(current)) {
+            return BLOGGER_MANAGED_ROLES;
+        }
+        boolean admin = ROLE_ADMIN.equals(current.getRole())
+                || (current.getRoles() != null && current.getRoles().contains(ROLE_ADMIN));
+        return admin ? ADMIN_MANAGED_ROLES : Set.of();
+    }
+
+    private List<Role> resolveRoles(List<String> roleCodes, boolean checkScope) {
         if (roleCodes == null || roleCodes.isEmpty()) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "至少分配一个角色");
         }
+        Set<String> scope = checkScope ? manageableRoles() : Set.of();
         List<Role> roles = new ArrayList<>();
         for (String code : roleCodes) {
             Role role = roleMapper.selectByCode(code);
             if (role == null) {
                 throw new BusinessException(ResultCode.PARAM_ERROR, "角色不存在：" + code);
+            }
+            if (checkScope && !scope.contains(code)) {
+                throw new BusinessException(ResultCode.FORBIDDEN, "当前身份无权分配该角色：" + code);
             }
             roles.add(role);
         }

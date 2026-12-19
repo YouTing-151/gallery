@@ -91,8 +91,8 @@ public class UserServiceImpl implements UserService {
         user.setStatus(1);
         userMapper.insert(user);
 
-        // 3. 生成唯一身份编号 U + 主键补零，并写入用户-角色关系
-        userMapper.updateUserCode(user.getId(), String.format("U%05d", user.getId()));
+        // 3. 生成唯一身份编号：USER + 7 位主键补零（如 USER0000004），并写入用户-角色关系
+        userMapper.updateUserCode(user.getId(), userCode("user", user.getId()));
         userRoleMapper.insert(new UserRole(user.getId(), defaultRole.getId()));
         return user.getId();
     }
@@ -173,6 +173,67 @@ public class UserServiceImpl implements UserService {
         vo.setRoles(loginUser.getRoles() == null ? List.of() : loginUser.getRoles());
         vo.setPermissions(loginUser.getPermissions());
         return vo;
+    }
+
+    @Override
+    @Transactional
+    public CurrentUserVO updateNickname(String nickname) {
+        LoginUser loginUser = SecurityUtils.currentUser();
+        User user = userMapper.selectById(loginUser.getUserId());
+        if (user == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED);
+        }
+        String trimmed = nickname == null ? "" : nickname.trim();
+        if (trimmed.length() < 2 || trimmed.length() > 20) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "昵称长度需在 2-20 位之间");
+        }
+        User update = new User();
+        update.setId(user.getId());
+        update.setNickname(trimmed);
+        update.setAvatar(user.getAvatar());
+        update.setStatus(user.getStatus());
+        update.setRole(user.getRole());
+        userMapper.update(update);
+        return currentUser();
+    }
+
+    @Override
+    @Transactional
+    public CurrentUserVO updateAvatar(String avatarUrl) {
+        LoginUser loginUser = SecurityUtils.currentUser();
+        User user = userMapper.selectById(loginUser.getUserId());
+        if (user == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED);
+        }
+        if (avatarUrl == null || avatarUrl.isBlank()) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "头像地址不能为空");
+        }
+        String url = avatarUrl.trim();
+        // 只接受本站上传接口返回的地址，避免填入任意外链
+        if (!url.startsWith("/uploads/") || url.length() > 255) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "头像地址不合法");
+        }
+        User update = new User();
+        update.setId(user.getId());
+        update.setNickname(user.getNickname());
+        update.setAvatar(url);
+        update.setStatus(user.getStatus());
+        update.setRole(user.getRole());
+        userMapper.update(update);
+        return currentUser();
+    }
+
+    /**
+     * 身份编号规则：角色前缀 + 7 位主键补零，普通用户 USER0000004、博主 BG0000001、管理员 AD0000002、客服 SV0000003
+     */
+    public static String userCode(String role, Long id) {
+        String prefix = switch (role == null ? "" : role) {
+            case "blogger" -> "BG";
+            case "admin" -> "AD";
+            case "service" -> "SV";
+            default -> "USER";
+        };
+        return prefix + String.format("%07d", id);
     }
 
     /**

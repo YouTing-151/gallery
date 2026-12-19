@@ -10,16 +10,21 @@ import com.gallery.gallerybackend.dto.CurrentUserVO;
 import com.gallery.gallerybackend.dto.LoginRequest;
 import com.gallery.gallerybackend.dto.LoginResponse;
 import com.gallery.gallerybackend.dto.RegisterRequest;
+import com.gallery.gallerybackend.dto.UpdateNicknameRequest;
 import com.gallery.gallerybackend.service.CaptchaService;
+import com.gallery.gallerybackend.service.FileStorageService;
 import com.gallery.gallerybackend.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 认证接口：图形验证码 / 注册 / 登录 / 退出登录 / 当前用户权限
@@ -34,11 +39,14 @@ public class AuthController {
 
     private final CaptchaProperties captchaProperties;
 
+    private final FileStorageService fileStorageService;
+
     public AuthController(UserService userService, CaptchaService captchaService,
-                          CaptchaProperties captchaProperties) {
+                          CaptchaProperties captchaProperties, FileStorageService fileStorageService) {
         this.userService = userService;
         this.captchaService = captchaService;
         this.captchaProperties = captchaProperties;
+        this.fileStorageService = fileStorageService;
     }
 
     /**
@@ -87,6 +95,25 @@ public class AuthController {
     @GetMapping("/me")
     public Result<CurrentUserVO> me() {
         return Result.success(userService.currentUser());
+    }
+
+    /**
+     * 修改自己的昵称：任何已登录身份都可以改自己的名字
+     */
+    @PutMapping("/me/nickname")
+    @Audit(module = "个人资料", action = "修改昵称")
+    public Result<CurrentUserVO> updateNickname(@Valid @RequestBody UpdateNicknameRequest request) {
+        return Result.success(userService.updateNickname(request.getNickname()));
+    }
+
+    /**
+     * 上传自己的头像：任意已登录用户都可以用（不要求管理员的 file:upload 权限）
+     */
+    @PostMapping("/me/avatar")
+    @Audit(module = "个人资料", action = "更换头像")
+    public Result<CurrentUserVO> uploadAvatar(@RequestParam("file") MultipartFile file) {
+        String url = fileStorageService.store(file);
+        return Result.success(userService.updateAvatar(url));
     }
 
     /**

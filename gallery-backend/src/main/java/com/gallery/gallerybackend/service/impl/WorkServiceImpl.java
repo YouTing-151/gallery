@@ -53,9 +53,12 @@ public class WorkServiceImpl implements WorkService {
         for (Work work : works) {
             ids.add(work.getId());
         }
-        Long userId = SecurityUtils.currentUserId();
-        Set<Long> likedIds = new HashSet<>(workMapper.selectLikedWorkIds(userId, ids));
-        Set<Long> collectedIds = new HashSet<>(workMapper.selectCollectedWorkIds(userId, ids));
+        // 游客未登录时没有点赞/收藏记录，直接按全 false 处理
+        Long userId = SecurityUtils.currentUserIdOrNull();
+        Set<Long> likedIds = userId == null ? new HashSet<>()
+                : new HashSet<>(workMapper.selectLikedWorkIds(userId, ids));
+        Set<Long> collectedIds = userId == null ? new HashSet<>()
+                : new HashSet<>(workMapper.selectCollectedWorkIds(userId, ids));
 
         Map<Long, String> albumNames = albumNameMap();
         List<WorkVO> list = new ArrayList<>();
@@ -75,9 +78,14 @@ public class WorkServiceImpl implements WorkService {
     public WorkVO detail(Long id) {
         Work work = getExisting(id);
         WorkVO vo = toVO(work);
-        Long userId = SecurityUtils.currentUserId();
-        vo.setLiked(workMapper.countLike(userId, id) > 0);
-        vo.setCollected(workMapper.countCollect(userId, id) > 0);
+        Long userId = SecurityUtils.currentUserIdOrNull();
+        if (userId != null) {
+            vo.setLiked(workMapper.countLike(userId, id) > 0);
+            vo.setCollected(workMapper.countCollect(userId, id) > 0);
+        } else {
+            vo.setLiked(false);
+            vo.setCollected(false);
+        }
         if (work.getCollectionId() != null) {
             Album album = albumMapper.selectById(work.getCollectionId());
             if (album != null) {

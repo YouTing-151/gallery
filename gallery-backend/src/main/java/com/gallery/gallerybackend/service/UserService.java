@@ -29,4 +29,10 @@ public interface UserService {
      * 当前登录用户信息（含角色与权限清单）
      */
     CurrentUserVO currentUser();
+
+    /** 修改当前登录用户自己的昵称 */
+    CurrentUserVO updateNickname(String nickname);
+
+    /** 修改当前登录用户自己的头像（传入上传后得到的图片地址） */
+    CurrentUserVO updateAvatar(String avatarUrl);
 }

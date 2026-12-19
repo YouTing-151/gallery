@@ -62,7 +62,24 @@ public interface UserMapper {
     int updateStatus(@Param("id") Long id, @Param("status") Integer status);
 
     /**
+     * 重置登录密码（传入已加密的密码）
+     */
+    int countByRole(@Param("role") String role);
+
+    /**
+     * 重置登录密码（传入已加密的密码）
+     */
+    int updatePassword(@Param("id") Long id, @Param("password") String password);
+
+    /**
      * 删除用户
      */
     int deleteById(@Param("id") Long id);
+
+    /**
+     * 发起私信时搜索普通用户（昵称/账号关键词，排除自己）
+     */
+    List<com.gallery.gallerybackend.dto.UserBriefVO> searchBrief(@Param("keyword") String keyword,
+                                                                  @Param("excludeId") Long excludeId,
+                                                                  @Param("limit") int limit);
 }

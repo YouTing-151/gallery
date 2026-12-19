@@ -25,5 +25,7 @@ public interface UserAdminService {
 
     void assignRoles(Long id, List<String> roleCodes);
 
+    void resetPassword(Long id, String rawPassword);
+
     void delete(Long id);
 }

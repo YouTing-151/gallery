@@ -15,4 +15,10 @@ public interface CommentService {
 
     /** 作者本人可删自己的，管理员/博主凭 comment:delete 权限可删任意 */
     void delete(Long commentId);
+
+    /** 点赞评论（同一用户重复点赞不会重复计数） */
+    void like(Long commentId);
+
+    /** 取消点赞评论 */
+    void unlike(Long commentId);
 }

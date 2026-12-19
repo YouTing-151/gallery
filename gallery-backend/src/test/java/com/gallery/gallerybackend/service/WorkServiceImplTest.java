@@ -134,7 +134,7 @@ class WorkServiceImplTest {
         when(workMapper.countCollect(2L, 8L)).thenReturn(0);
 
         try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
-            mocked.when(SecurityUtils::currentUserId).thenReturn(2L);
+            mocked.when(SecurityUtils::currentUserIdOrNull).thenReturn(2L);
 
             WorkVO vo = workService.detail(8L);
 

@@ -29,8 +29,8 @@ public class NoticeController {
         this.noticeService = noticeService;
     }
 
+    /** 公告列表对游客开放，发布/删除仍需权限 */
     @GetMapping
-    @PreAuthorize("@perm.has('notice:list')")
     public Result<PageResult<NoticeVO>> page(NoticeQuery query) {
         return Result.success(noticeService.page(query));
     }

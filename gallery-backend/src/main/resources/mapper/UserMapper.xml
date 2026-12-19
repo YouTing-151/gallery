@@ -66,6 +66,10 @@
         <include refid="pageWhere"/>
     </select>
 
+    <select id="countByRole" resultType="int">
+        SELECT COUNT(1) FROM `user` WHERE role = #{role}
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO `user` (account, password, nickname, user_code, role, avatar, status)
         VALUES (#{account}, #{password}, #{nickname}, #{userCode}, #{role}, #{avatar}, #{status})
@@ -89,8 +93,24 @@
         UPDATE `user` SET status = #{status}, update_time = NOW() WHERE id = #{id}
     </update>
 
+    <update id="updatePassword">
+        UPDATE `user` SET password = #{password}, update_time = NOW() WHERE id = #{id}
+    </update>
+
     <delete id="deleteById">
         DELETE FROM `user` WHERE id = #{id}
     </delete>
+
+    <!-- 发起私信时按 ID（user_code）搜索：允许昵称重复，ID 唯一，普通用户和博主可被搜索（排除自己） -->
+    <select id="searchBrief" resultType="com.gallery.gallerybackend.dto.UserBriefVO">
+        SELECT id, user_code AS userCode, nickname, avatar
+        FROM `user`
+        WHERE role IN ('user', 'blogger') AND status = 1 AND id &lt;&gt; #{excludeId}
+        <if test="keyword != null and keyword != ''">
+            AND user_code LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
 
 </mapper>

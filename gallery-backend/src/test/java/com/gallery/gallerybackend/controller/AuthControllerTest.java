@@ -43,6 +43,9 @@ class AuthControllerTest {
     @Mock
     private CaptchaService captchaService;
 
+    @Mock
+    private com.gallery.gallerybackend.service.FileStorageService fileStorageService;
+
     private CaptchaProperties captchaProperties;
 
     private MockMvc mockMvc;
@@ -54,7 +57,7 @@ class AuthControllerTest {
         captchaProperties.setEnabled(false);
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(userService, captchaService, captchaProperties))
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(userService, captchaService, captchaProperties, fileStorageService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .build();

@@ -17,12 +17,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * 评论业务实现：空白内容校验、作者本人与管理员两种删除路径
+ * 评论业务实现：空白内容校验、1-5 星评分、评论点赞、作者本人与管理员两种删除路径
  */
 @Service
 public class CommentServiceImpl implements CommentService {
 
     private static final String DELETE_PERMISSION = "comment:delete";
+
+    private static final int DEFAULT_RATING = 5;
 
     private final CommentMapper commentMapper;
 
@@ -40,7 +42,9 @@ public class CommentServiceImpl implements CommentService {
         if (workMapper.selectById(workId) == null) {
             throw new BusinessException(ResultCode.NOT_FOUND, "作品不存在");
         }
-        List<CommentVO> list = commentMapper.selectPageByWorkId(workId,
+        // 游客没有登录态，userId 为 null，SQL 里 liked 恒为 false
+        Long currentUserId = SecurityUtils.currentUserIdOrNull();
+        List<CommentVO> list = commentMapper.selectPageByWorkId(workId, currentUserId,
                 (pageNo - 1) * pageSize, pageSize);
         int total = commentMapper.countByWorkId(workId);
         return PageResult.of(list, total, pageNo, pageSize);
@@ -53,6 +57,10 @@ public class CommentServiceImpl implements CommentService {
         if (content.isEmpty()) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "评论内容不能为空");
         }
+        Integer rating = request.getRating() == null ? DEFAULT_RATING : request.getRating();
+        if (rating < 1 || rating > 5) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "评分需在 1-5 星之间");
+        }
         if (workMapper.selectById(workId) == null) {
             throw new BusinessException(ResultCode.NOT_FOUND, "作品不存在");
         }
@@ -60,6 +68,7 @@ public class CommentServiceImpl implements CommentService {
         comment.setWorkId(workId);
         comment.setUserId(SecurityUtils.currentUserId());
         comment.setContent(content);
+        comment.setRating(rating);
         commentMapper.insert(comment);
         return comment.getId();
     }
@@ -79,6 +88,31 @@ public class CommentServiceImpl implements CommentService {
         if (!isAuthor && !canDeleteAny) {
             throw new BusinessException(ResultCode.FORBIDDEN, "没有操作权限");
         }
+        commentMapper.deleteLikesByCommentId(commentId);
         commentMapper.deleteById(commentId);
+    }
+
+    @Override
+    @Transactional
+    public void like(Long commentId) {
+        if (commentMapper.selectById(commentId) == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "评论不存在");
+        }
+        Long userId = SecurityUtils.currentUserId();
+        // 已点过赞直接返回，保证幂等不重复计数
+        if (commentMapper.countLike(commentId, userId) > 0) {
+            return;
+        }
+        commentMapper.insertLike(commentId, userId);
+        commentMapper.increaseLikeCount(commentId);
+    }
+
+    @Override
+    @Transactional
+    public void unlike(Long commentId) {
+        Long userId = SecurityUtils.currentUserId();
+        if (commentMapper.deleteLike(commentId, userId) > 0) {
+            commentMapper.decreaseLikeCount(commentId);
+        }
     }
 }

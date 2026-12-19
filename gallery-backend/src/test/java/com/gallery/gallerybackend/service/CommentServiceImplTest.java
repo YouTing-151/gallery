@@ -159,7 +159,7 @@ class CommentServiceImplTest {
         CommentVO vo = new CommentVO();
         vo.setId(1L);
         vo.setNickname("访客小林");
-        when(commentMapper.selectPageByWorkId(anyLong(), anyInt(), anyInt())).thenReturn(List.of(vo));
+        when(commentMapper.selectPageByWorkId(anyLong(), any(), anyInt(), anyInt())).thenReturn(List.of(vo));
         when(commentMapper.countByWorkId(1L)).thenReturn(23);
 
         PageResult<CommentVO> result = commentService.page(1L, 0, 0);
@@ -179,5 +179,30 @@ class CommentServiceImplTest {
                 () -> commentService.page(88L, 1, 10));
 
         assertTrue(ex.getMessage().contains("作品不存在"));
+    }
+
+    @Test
+    @DisplayName("新增评价：评分越界（6 星）被拒绝")
+    void createRejectsInvalidRating() {
+        CommentRequest request = new CommentRequest();
+        request.setContent("还行");
+        request.setRating(6);
+
+        assertThrows(BusinessException.class, () -> commentService.create(1L, request));
+        verify(commentMapper, never()).insert(any(Comment.class));
+    }
+
+    @Test
+    @DisplayName("点赞评论：重复点赞幂等，不重复计数")
+    void likeIsIdempotent() {
+        when(commentMapper.selectById(9L)).thenReturn(buildComment(9L, 2L));
+        when(commentMapper.countLike(9L, 1L)).thenReturn(1);
+
+        try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
+            mocked.when(SecurityUtils::currentUserId).thenReturn(1L);
+            commentService.like(9L);
+        }
+        verify(commentMapper, never()).insertLike(anyLong(), anyLong());
+        verify(commentMapper, never()).increaseLikeCount(anyLong());
     }
 }

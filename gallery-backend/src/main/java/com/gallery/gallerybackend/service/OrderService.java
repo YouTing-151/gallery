@@ -20,6 +20,9 @@ public interface OrderService {
 
     void cancel(Long id);
 
+    /** 客服/管理员/博主：退货退款（已付款或已发货订单 → refunded，回补库存） */
+    void refund(Long id);
+
     PageResult<OrderVO> page(OrderQuery query);
 
     OrderVO detail(Long id);

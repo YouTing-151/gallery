@@ -2,6 +2,7 @@ package com.gallery.gallerybackend.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -46,6 +47,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/captcha",
                                 "/api/health",
                                 "/uploads/**", "/error", "/doc.html", "/swagger-ui/**", "/v3/api-docs/**")
+                        .permitAll()
+                        // 「我的收藏」必须登录，必须排在游客可读的通配规则之前
+                        .requestMatchers(HttpMethod.GET, "/api/works/collected").authenticated()
+                        // 游客（未登录）可直接浏览：作品列表/详情/评论、合集、商品、公告、博主主页
+                        .requestMatchers(HttpMethod.GET, "/api/works", "/api/works/*",
+                                "/api/works/*/comments", "/api/collections", "/api/collections/*",
+                                "/api/goods", "/api/goods/*", "/api/notices", "/api/profile", "/api/stats")
                         .permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex

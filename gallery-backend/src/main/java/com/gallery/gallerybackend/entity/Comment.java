@@ -21,6 +21,12 @@ public class Comment {
     /** 评论内容 */
     private String content;
 
+    /** 评分：1-5 星 */
+    private Integer rating;
+
+    /** 点赞数（冗余计数） */
+    private Integer likeCount;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;

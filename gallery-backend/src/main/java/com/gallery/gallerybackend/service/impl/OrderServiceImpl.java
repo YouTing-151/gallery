@@ -39,6 +39,7 @@ public class OrderServiceImpl implements OrderService {
     private static final String SHIPPED = "shipped";
     private static final String DONE = "done";
     private static final String CANCELLED = "cancelled";
+    private static final String REFUNDED = "refunded";
 
     private static final DateTimeFormatter ORDER_NO_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
@@ -116,12 +117,32 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void cancel(Long id) {
-        Orders orders = getOwned(id);
+        // 普通用户只能取消自己的待付款订单；客服/管理员/博主可以帮用户关闭待付款订单
+        Orders orders = isStaff() ? getExisting(id) : getOwned(id);
         if (CANCELLED.equals(orders.getStatus())) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "订单已取消，请勿重复操作");
         }
-        changeStatus(orders, PENDING, CANCELLED, "只有待付款订单可以取消，已付款请走售后退款");
+        changeStatus(orders, PENDING, CANCELLED, "只有待付款订单可以取消，已付款请走退货退款");
         // 取消成功后回补库存
+        goodsMapper.restoreStock(orders.getGoodsId(), orders.getQuantity());
+    }
+
+    @Override
+    @Transactional
+    public void refund(Long id) {
+        Orders orders = getExisting(id);
+        if (!isStaff()) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "只有客服、管理员或博主可以处理退货退款");
+        }
+        String status = orders.getStatus();
+        if (!PAID.equals(status) && !SHIPPED.equals(status)) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "只有已付款或已发货的订单可以退货退款");
+        }
+        int rows = orderMapper.updateStatus(id, status, REFUNDED);
+        if (rows == 0) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "订单状态已变更，请刷新后重试");
+        }
+        // 退款成功回补库存
         goodsMapper.restoreStock(orders.getGoodsId(), orders.getQuantity());
     }
 
@@ -176,6 +197,9 @@ public class OrderServiceImpl implements OrderService {
 
     private boolean isStaff() {
         LoginUser user = SecurityUtils.currentUser();
+        if (user == null) {
+            return false;
+        }
         List<String> roles = user.getRoles();
         return roles != null && (roles.contains("service") || roles.contains("admin") || roles.contains("blogger"));
     }

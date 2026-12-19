@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gallery.gallerybackend.mapper.ReportMapper">
+
+    <resultMap id="reportResultMap" type="com.gallery.gallerybackend.entity.Report">
+        <id column="id" property="id"/>
+        <result column="reporter_id" property="reporterId"/>
+        <result column="target_type" property="targetType"/>
+        <result column="target_id" property="targetId"/>
+        <result column="reason" property="reason"/>
+        <result column="detail" property="detail"/>
+        <result column="status" property="status"/>
+        <result column="handler_id" property="handlerId"/>
+        <result column="handle_note" property="handleNote"/>
+        <result column="handle_time" property="handleTime"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="reportSelect">
+        SELECT r.id              AS id,
+               r.reporter_id     AS reporterId,
+               ru.nickname       AS reporterNickname,
+               r.target_type     AS targetType,
+               r.target_id       AS targetId,
+               CASE WHEN r.target_type = 'comment' THEN c.content ELSE tu.nickname END AS targetSummary,
+               CASE WHEN r.target_type = 'comment' THEN c.user_id ELSE tu.id END      AS targetUserId,
+               r.reason          AS reason,
+               r.detail          AS detail,
+               r.status          AS status,
+               r.handler_id      AS handlerId,
+               hu.nickname       AS handlerNickname,
+               r.handle_note     AS handleNote,
+               r.handle_time     AS handleTime,
+               r.create_time     AS createTime
+        FROM report r
+        LEFT JOIN `user` ru ON ru.id = r.reporter_id
+        LEFT JOIN comment c ON r.target_type = 'comment' AND c.id = r.target_id
+        LEFT JOIN `user` tu ON r.target_type = 'user' AND tu.id = r.target_id
+        LEFT JOIN `user` hu ON hu.id = r.handler_id
+    </sql>
+
+    <sql id="reportWhere">
+        <where>
+            <if test="query.status != null and query.status != ''">
+                AND r.status = #{query.status}
+            </if>
+            <if test="query.targetType != null and query.targetType != ''">
+                AND r.target_type = #{query.targetType}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultType="com.gallery.gallerybackend.dto.ReportVO">
+        <include refid="reportSelect"/>
+        <include refid="reportWhere"/>
+        ORDER BY r.create_time DESC, r.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPage" resultType="int">
+        SELECT COUNT(1) FROM report r
+        <include refid="reportWhere"/>
+    </select>
+
+    <select id="selectById" resultMap="reportResultMap">
+        SELECT id, reporter_id, target_type, target_id, reason, detail, status,
+               handler_id, handle_note, handle_time, create_time
+        FROM report WHERE id = #{id}
+    </select>
+
+    <select id="countPending" resultType="int">
+        SELECT COUNT(1) FROM report
+        WHERE reporter_id = #{reporterId} AND target_type = #{targetType}
+          AND target_id = #{targetId} AND status = 'pending'
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO report (reporter_id, target_type, target_id, reason, detail, status)
+        VALUES (#{reporterId}, #{targetType}, #{targetId}, #{reason}, #{detail}, 'pending')
+    </insert>
+
+    <update id="updateHandle">
+        UPDATE report
+        SET status = #{status}, handler_id = #{handlerId}, handle_note = #{handleNote},
+            handle_time = #{handleTime}
+        WHERE id = #{id}
+    </update>
+</mapper>

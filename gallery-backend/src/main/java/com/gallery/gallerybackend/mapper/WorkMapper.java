@@ -58,4 +58,10 @@ public interface WorkMapper {
 
     /** 当前用户收藏的作品列表，按收藏时间倒序 */
     List<Work> selectCollectedWorks(@Param("userId") Long userId);
+
+    /** 全部作品被点赞总数 */
+    long sumLikeCount();
+
+    /** 全部作品被收藏总数 */
+    long sumCollectCount();
 }
