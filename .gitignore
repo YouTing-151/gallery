@@ -26,3 +26,6 @@ desktop.ini
 node_modules/
 dist/
 .vite/
+
+# 后端构建产物
+target/
