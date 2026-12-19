@@ -1,8 +1,8 @@
 <template>
-  <div class="page">
+  <div :class="embedded ? 'embedded' : 'page'">
     <div class="head">
-      <h2 class="section-title">收货地址</h2>
-      <el-button type="primary" @click="openCreate">新增地址</el-button>
+      <h2 v-if="!embedded" class="section-title">收货地址</h2>
+      <el-button type="primary" :class="{ push: embedded }" @click="openCreate">新增地址</el-button>
     </div>
 
     <div v-if="list.length" class="grid">
@@ -50,6 +50,8 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { addressApi } from '../api'
 
+// 嵌入小店标签页时隐藏自己的标题行
+defineProps({ embedded: { type: Boolean, default: false } })
 const list = ref([])
 const visible = ref(false)
 const editing = ref(null)
@@ -95,6 +97,7 @@ onMounted(load)
 
 <style scoped>
 .head { display: flex; justify-content: space-between; align-items: center; }
+.embedded .head { justify-content: flex-end; margin-bottom: 14px; }
 .addr p { margin: 10px 0 14px; line-height: 1.7; }
 .top { display: flex; gap: 10px; align-items: center; }
 .ops { display: flex; gap: 8px; }

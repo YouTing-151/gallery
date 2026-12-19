@@ -2,7 +2,7 @@
   <div class="card">
     <div class="head">
       <h2 class="section-title">角色与权限</h2>
-      <span class="muted">共 {{ allPermissions.length }} 项权限，勾选后立即生效</span>
+      <span class="muted">{{ canEdit ? `共 ${allPermissions.length} 项权限，勾选后立即生效` : `共 ${allPermissions.length} 项权限 · 当前身份只读，仅博主可修改` }}</span>
     </div>
 
     <div class="grid">
@@ -12,8 +12,9 @@
           <el-tag size="small">{{ r.code }}</el-tag>
         </div>
         <p class="muted">{{ r.description }}</p>
-        <p class="muted">{{ r.permissionCodes?.length || 0 }} 项权限 · {{ r.userCount || 0 }} 人</p>
-        <el-button size="small" type="primary" plain @click="open(r)">编辑权限</el-button>
+        <p class="muted">{{ isFixed(r) ? `固定全部 ${allPermissions.length} 项权限` : `${r.permissionCodes?.length || 0} 项权限` }} · {{ r.userCount || 0 }} 人</p>
+        <el-button v-if="canEdit && !isFixed(r)" size="small" type="primary" plain @click="open(r)">编辑权限</el-button>
+        <span v-else class="muted only-blogger">{{ isFixed(r) ? '固定全部权限 · 不可修改' : '仅博主可修改' }}</span>
       </div>
     </div>
 
@@ -40,6 +41,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { roleApi } from '../../api'
+import { useUserStore } from '../../stores/user'
+
+const user = useUserStore()
+// 角色权限只有博主（拥有 role:assign-perm 的身份）能改，管理员只读查看
+const canEdit = computed(() => (user.profile?.permissions || []).includes('role:assign-perm'))
+// 博主是站点主人，固定拥有全部权限，卡片不允许编辑
+const isFixed = (r) => r.code === 'blogger'
 
 const roles = ref([])
 const allPermissions = ref([])
