@@ -136,7 +136,12 @@ INSERT INTO `permission` (`id`, `code`, `name`, `module`) VALUES
 (49, 'reward:create',      '打赏博主',         'reward'),
 (50, 'reward:list',        '查看打赏记录',     'reward'),
 (51, 'file:upload',        '文件上传',         'file'),
-(52, 'audit:list',         '查看审计日志',     'audit');
+(52, 'audit:list',         '查看审计日志',     'audit'),
+(53, 'report:list',        '查看举报',         'report'),
+(54, 'report:handle',      '处理举报',         'report'),
+(55, 'message:service',    '查看与回复售后咨询', 'message'),
+(56, 'message:private',    '查看用户私信',     'message'),
+(57, 'order:refund',       '订单退货退款',     'order');
 
 -- ------------------------------------------------------------
 -- 角色 × 权限矩阵（可在管理后台调整，代码中不写死）
@@ -149,16 +154,17 @@ SELECT 1, p.id FROM `permission` p;
 INSERT INTO `role_permission` (`role_id`, `permission_id`)
 SELECT 2, p.id FROM `permission` p
 WHERE p.code IN ('auth:me','user:list','user:create','user:update','user:delete','user:status',
-                 'user:assign-role','role:list','role:update','role:assign-perm','comment:list',
+                 'role:list','comment:list',
                  'comment:delete','notice:list','notice:create','notice:delete','order:list',
-                 'order:detail','goods:list','work:list','collection:list','reward:list','audit:list');
+                 'order:detail','order:cancel','order:refund','goods:list','work:list','collection:list','reward:list','audit:list',
+                 'report:list','report:handle','message:service');
 
 -- 客服：商品价格库存、订单发货、回复咨询
 INSERT INTO `role_permission` (`role_id`, `permission_id`)
 SELECT 3, p.id FROM `permission` p
 WHERE p.code IN ('auth:me','goods:list','goods:update','goods:status','goods:stock','order:list',
-                 'order:detail','order:ship','comment:list','comment:create','work:list',
-                 'collection:list','notice:list');
+                 'order:detail','order:ship','order:cancel','order:refund','comment:list','comment:create','work:list',
+                 'collection:list','notice:list','message:service');
 
 -- 普通用户：浏览、互动、下单、打赏
 INSERT INTO `role_permission` (`role_id`, `permission_id`)

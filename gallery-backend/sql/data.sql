@@ -8,10 +8,10 @@ USE gallery_db;
 
 -- 四类角色演示账号：blogger / admin / service / user（密码明文 123456）
 INSERT INTO `user` (`id`, `account`, `password`, `nickname`, `user_code`, `role`, `avatar`, `status`) VALUES
-(1, 'blogger01', '$2a$10$eVBU/5hVLwXCzvWJw4ZvuO2n2UAUvHeN6EmK0qK9YdQRkt/ijZtTi', '听雨',     'BG10001', 'blogger', NULL, 1),
-(2, 'admin01',   '$2a$10$eVBU/5hVLwXCzvWJw4ZvuO2n2UAUvHeN6EmK0qK9YdQRkt/ijZtTi', '管理小助手', 'AD10001', 'admin',   NULL, 1),
-(3, 'service01', '$2a$10$eVBU/5hVLwXCzvWJw4ZvuO2n2UAUvHeN6EmK0qK9YdQRkt/ijZtTi', '客服小助手', 'SV10001', 'service', NULL, 1),
-(4, 'user01',    '$2a$10$eVBU/5hVLwXCzvWJw4ZvuO2n2UAUvHeN6EmK0qK9YdQRkt/ijZtTi', '访客小林',  'U10001',  'user',    NULL, 1);
+(1, 'blogger01', '$2a$10$eVBU/5hVLwXCzvWJw4ZvuO2n2UAUvHeN6EmK0qK9YdQRkt/ijZtTi', '听雨',     'BG0000001', 'blogger', NULL, 1),
+(2, 'admin01',   '$2a$10$eVBU/5hVLwXCzvWJw4ZvuO2n2UAUvHeN6EmK0qK9YdQRkt/ijZtTi', '管理小助手', 'AD0000002', 'admin',   NULL, 1),
+(3, 'service01', '$2a$10$eVBU/5hVLwXCzvWJw4ZvuO2n2UAUvHeN6EmK0qK9YdQRkt/ijZtTi', '客服小助手', 'SV0000003', 'service', NULL, 1),
+(4, 'user01',    '$2a$10$eVBU/5hVLwXCzvWJw4ZvuO2n2UAUvHeN6EmK0qK9YdQRkt/ijZtTi', '访客小林',  'USER0000004', 'user',    NULL, 1);
 
 -- 博主主页信息（与博主账号 1 一一对应）
 INSERT INTO `blog_profile` (`blogger_id`, `avatar`, `background_img`, `signature`)

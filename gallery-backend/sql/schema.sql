@@ -19,7 +19,7 @@ CREATE TABLE `user` (
     `account`     VARCHAR(50)     NOT NULL COMMENT '登录账号（唯一）',
     `password`    VARCHAR(100)    NOT NULL COMMENT '登录密码（加密存储，不存明文）',
     `nickname`    VARCHAR(50)     NOT NULL COMMENT '昵称（允许重名）',
-    `user_code`   VARCHAR(20)     NOT NULL COMMENT '身份编号，如 BG10001 / AD10001',
+    `user_code`   VARCHAR(20)     NOT NULL COMMENT '身份编号：USER0000004 / BG0000001 / AD0000002 / SV0000003（昵称可重名，编号唯一）',
     `role`        VARCHAR(20)     NOT NULL COMMENT '角色：blogger/admin/service/user',
     `avatar`      VARCHAR(255)    DEFAULT NULL COMMENT '头像URL',
     `status`      TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：1正常 0已拉黑',
@@ -116,6 +116,8 @@ CREATE TABLE `comment` (
     `work_id`     BIGINT UNSIGNED NOT NULL COMMENT '所属作品ID',
     `user_id`     BIGINT UNSIGNED NOT NULL COMMENT '评论用户ID',
     `content`     VARCHAR(500)    NOT NULL COMMENT '评论内容',
+    `rating`      TINYINT         NOT NULL DEFAULT 5 COMMENT '评分：1-5星',
+    `like_count`  INT             NOT NULL DEFAULT 0 COMMENT '点赞数（冗余计数）',
     `create_time` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '评论时间',
     `update_time` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),
@@ -170,7 +172,7 @@ CREATE TABLE `orders` (
     `receiver`     VARCHAR(50)     NOT NULL COMMENT '收货人',
     `phone`        VARCHAR(20)     NOT NULL COMMENT '联系电话',
     `address`      VARCHAR(255)    NOT NULL COMMENT '收货地址',
-    `status`       VARCHAR(20)     NOT NULL DEFAULT 'pending' COMMENT '状态：pending待付款/paid已付款/shipped已发货/done已完成/cancelled已取消',
+    `status`       VARCHAR(20)     NOT NULL DEFAULT 'pending' COMMENT '状态：pending待付款/paid已付款/shipped已发货/done已完成/cancelled已取消/refunded已退款',
     `create_time`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '下单时间',
     `update_time`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),
@@ -227,3 +229,70 @@ CREATE TABLE `audit_log` (
     KEY `idx_user_id` (`user_id`),
     KEY `idx_create_time` (`create_time`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='操作审计日志表';
+
+-- ------------------------------------------------------------
+-- 14. 评论点赞表（同一用户对同一评论仅一条记录）
+-- ------------------------------------------------------------
+DROP TABLE IF EXISTS `comment_like`;
+CREATE TABLE `comment_like` (
+    `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `comment_id`  BIGINT UNSIGNED NOT NULL COMMENT '被点赞评论ID',
+    `user_id`     BIGINT UNSIGNED NOT NULL COMMENT '点赞用户ID',
+    `create_time` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '点赞时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_comment_user` (`comment_id`, `user_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='评论点赞表';
+
+-- ------------------------------------------------------------
+-- 15. 举报表（可举报评论或用户，由博主/管理员处理）
+-- ------------------------------------------------------------
+DROP TABLE IF EXISTS `report`;
+CREATE TABLE `report` (
+    `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `reporter_id`  BIGINT UNSIGNED NOT NULL COMMENT '举报人ID',
+    `target_type`  VARCHAR(20)     NOT NULL COMMENT '被举报对象类型：comment/user',
+    `target_id`    BIGINT UNSIGNED NOT NULL COMMENT '被举报对象ID',
+    `reason`       VARCHAR(50)     NOT NULL COMMENT '举报原因',
+    `detail`       VARCHAR(500)    DEFAULT NULL COMMENT '补充说明',
+    `status`       VARCHAR(20)     NOT NULL DEFAULT 'pending' COMMENT '状态：pending待处理/resolved已处理/rejected已驳回',
+    `handler_id`   BIGINT UNSIGNED DEFAULT NULL COMMENT '处理人ID',
+    `handle_note`  VARCHAR(255)    DEFAULT NULL COMMENT '处理说明',
+    `handle_time`  DATETIME        DEFAULT NULL COMMENT '处理时间',
+    `create_time`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '举报时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_status` (`status`),
+    KEY `idx_target` (`target_type`, `target_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='举报表';
+
+-- ------------------------------------------------------------
+-- 16. 会话表（service 售后咨询：user_a=咨询用户、user_b=0 表示客服台；private 用户私信）
+-- ------------------------------------------------------------
+DROP TABLE IF EXISTS `conversation`;
+CREATE TABLE `conversation` (
+    `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `type`         VARCHAR(20)     NOT NULL COMMENT '会话类型：service售后咨询 / private用户私信',
+    `user_a_id`    BIGINT UNSIGNED NOT NULL COMMENT '一方用户ID（service 时为咨询用户）',
+    `user_b_id`    BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '另一方用户ID（service 固定为 0）',
+    `last_message` VARCHAR(500)    DEFAULT NULL COMMENT '最后一条消息摘要',
+    `last_time`    DATETIME        DEFAULT NULL COMMENT '最后一条消息时间',
+    `create_time`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_conv` (`type`, `user_a_id`, `user_b_id`),
+    KEY `idx_user_b` (`user_b_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='会话表（售后咨询/用户私信）';
+
+-- ------------------------------------------------------------
+-- 17. 消息表
+-- ------------------------------------------------------------
+DROP TABLE IF EXISTS `message`;
+CREATE TABLE `message` (
+    `id`              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `conversation_id` BIGINT UNSIGNED NOT NULL COMMENT '所属会话ID',
+    `from_user_id`    BIGINT UNSIGNED NOT NULL COMMENT '发送者ID',
+    `content`         VARCHAR(500)    NOT NULL COMMENT '消息内容',
+    `is_read`         TINYINT         NOT NULL DEFAULT 0 COMMENT '对方是否已读：0未读 1已读',
+    `create_time`     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_conv` (`conversation_id`, `id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='消息表';
