@@ -4,12 +4,12 @@
 
 ## 团队与分工表
 
-| 姓名 | 学号 | 负责模块 | 主要文件 / 目录 | 贡献比例 |
+| 姓名 | 学号 | GitHub | 负责模块 | 主要文件 / 目录 |
 |---|---|---|---|---|
-| 应杭夏 | 24219111218 | RBAC 权限体系（角色/权限/用户管理、JWT 登录、令牌黑名单）、商城域（商品/地址/订单/通知/打赏/文件上传）、单元测试与覆盖率、Vue 3 前端全部页面、文档 | `gallery-backend/src/main/java/.../{security,service,controller,mapper,dto}`、`gallery-backend/src/test`、`gallery-frontend/`、`docs/` | 50% |
-| 队友姓名 | 队友学号 | 登录认证、博主主页、合集、作品、点赞收藏、评论 | `controller/AuthController.java`、`controller/ProfileController.java`、`controller/CollectionController.java`、`controller/WorkController.java`、`controller/CommentController.java` | 50% |
+| 应杭夏 | 24219111218 | — | RBAC 权限体系（角色/权限/用户管理、JWT 认证、令牌黑名单）、商城域（商品/地址/订单/打赏/站点通知/文件上传）、操作审计日志、单元测试、Docker 部署与文档；Vue3 前端工程初版与基础页面骨架、验证码前端接入、标题字体样式 | `gallery-backend/.../{security,service,controller,mapper,dto}`、`gallery-backend/src/test`、`gallery-frontend/` 初版页面、`docs/` |
+| 代庆婷 | 24219111225 | YouTing-151 | 工程骨架与数据库、登录初版、博主主页、合集、作品、点赞/收藏、评论、私信、举报、站内通知、统计、退货退款与身份编号；前端接口对接、全站视觉改版、分身份界面与新增页面 | `controller/{Profile,Collection,Work,Like,Collect,Comment,Message,Report,Notification,Stats}Controller.java`、`gallery-frontend/` 对接与改版页面 |
 
-> 两人按 1:1 分工，后端业务代码与单元测试均有各自提交；提交记录可在 Git 历史中按作者核对。
+> 两人按 1:1 分工，上表模块归属以 Git 提交历史为准；每条都可在 Git 历史里按作者筛出来核对。
 
 ## 功能概览
 
@@ -75,7 +75,7 @@ cd gallery-backend
 
 > 双人协作，按下表分工；每一条都能在 Git 历史里按作者筛出来核对。
 
-### 应杭夏（GitHub: gggit2026）负责
+### 应杭夏（24219111218）负责
 
 | 模块 | 内容 | 接口 |
 |---|---|---|
@@ -87,13 +87,15 @@ cd gallery-backend
 | 商品管理 | 分页搜索、详情、上下架、改价改库存 | `/api/goods` 系列 |
 | 收货地址 | 地址增删改查、默认地址、水平越权防护 | `/api/addresses` 系列 |
 | 订单 | 下单事务扣库存防超卖、状态流转条件更新防并发覆盖 | `/api/orders` 系列 |
-| 站点通知 | 管理员发布 / 删除、全员查看、分页搜索 | `/api/notices` 系列 |
 | 打赏 | 打赏对象由服务端按角色解析、禁止自赏、金额校验、博主查总额 | `/api/rewards` 系列 |
+| 站点通知 | 管理员发布 / 删除、全员查看、分页搜索 | `/api/notices` 系列 |
 | 文件上传 | 类型白名单、5MB 上限、防路径穿越、静态资源映射 | `POST /api/files/upload` |
-| 单元测试 | 上列模块的 Mockito 单测 | — |
-| 前端 | Vue 3 前端工程与页面（登录/主页/小店/订单/地址/管理后台，`gallery-frontend/`） | — |
+| 操作审计日志 | `@Audit` 切面记录、敏感信息脱敏、管理员分页查询 | `/api/admin/audit-logs` 系列 |
+| 单元测试 | 上列模块 Mockito 单测 + H2/MockMvc 全链路集成测试，全套 185 用例 | — |
+| Docker 部署 | 多阶段 Dockerfile、Compose 编排 MySQL/Redis、免登录健康检查、部署文档 | `GET /api/health`、`Dockerfile`、`docker-compose.yml` |
+| 前端初版与样式 | Vue3 工程初版与 14 个基础页面骨架（登录选身份/主页/小店/订单/地址/管理后台）、登录注册页图形验证码前端接入、标题 Orbitron 艺术字体与全局加粗 | — |
 
-### YouTing-151 负责
+### 代庆婷（GitHub: YouTing-151，24219111225）负责
 
 | 模块 | 内容 | 接口 |
 |---|---|---|
@@ -106,8 +108,13 @@ cd gallery-backend
 | 作品管理 | 分页筛选（关键词 / 合集 / 类型）、类型白名单、合集归属校验、liked/collected 回填 | `/api/works` |
 | 点赞 | 插入记录与计数 +1 同事务、重复点赞幂等、唯一键冲突兜底、`GREATEST` 防负 | `POST/DELETE /api/works/{id}/like` |
 | 收藏 | 与点赞对称 + 我的收藏列表 | `/api/works/{id}/collect`、`GET /api/works/collected` |
-| 评论 | 分页（联表带昵称头像）、空白内容拒绝、作者自删 / 管理员凭 `comment:delete` 删任意 | `/api/works/{id}/comments`、`DELETE /api/comments/{id}` |
-| 前端对接 | 合集树形渲染页、作品列表页（关键词/类型/合集筛选）、作品详情（点赞收藏切换 + 评论区）、我的收藏页，以及对应 API 封装与路由导航 | — |
+| 评论 | 分页（联表带昵称头像）、空白内容拒绝、作者自删 / 管理员凭 `comment:delete` 删任意、评论评分 | `/api/works/{id}/comments`、`DELETE /api/comments/{id}` |
+| 私信 | 会话与私信消息、一键私信博主、私信中心 | `/api/messages/**` |
+| 举报 | 作品 / 评论举报提交、举报后台查看与处理 | `/api/reports/**` |
+| 站内通知 | Notification 实体 / 服务 / 控制器与前端展示 | `/api/notifications/**` |
+| 站点统计 | 首页与后台数据汇总统计 | `/api/stats/**` |
+| 交易增强 | 退货退款、订单支付退款、身份编号、头像昵称修改、博主内容权限保护 | `/api/orders/**`、`/api/profile` |
+| 前端对接与改版 | 合集树/作品列表/详情/收藏的 API 封装与页面对接；黑白赛博朋克全站视觉改版；登录改版、分身份界面、评论区私信举报、私信中心、订单支付退款、角色权限只读；反馈中心、站内通知、身份编号等新增页面与演示种子图片 | — |
 
 前端（端口 5173，已配置 `/api` 与 `/uploads` 代理到 8080）：
 
@@ -144,7 +151,7 @@ curl http://localhost:8080/api/health
 | [docs/架构设计.md](docs/架构设计.md) | 技术栈、分层架构图、ER 图、RBAC 矩阵、关键业务设计 |
 | [docs/接口文档.md](docs/接口文档.md) | 全部接口的方法、路径、入参、权限码 |
 | [docs/开发拆分清单.md](docs/开发拆分清单.md) | 核心项 22 批 + 附加分项 A1–A6 的提交规划 |
-| [docs/队友任务清单.md](docs/队友任务清单.md) | 队友模块的表结构、接口契约、业务规则与验收清单 |
+| [docs/队友任务清单.md](docs/队友任务清单.md) | 代庆婷模块的表结构、接口契约、业务规则与验收清单 |
 | [docs/AI提示词记录.md](docs/AI提示词记录.md) | 与 AI 协作的主要提示词、产出与排错记录 |
 | [docs/部署文档.md](docs/部署文档.md) | Docker Compose 一键部署、环境变量、公网 Nginx 与排错 |
 

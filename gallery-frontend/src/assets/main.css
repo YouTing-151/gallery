@@ -2,6 +2,30 @@
    GALLERY · 黑白赛博朋克主题
    纯黑白灰 + 细线网格 + 等宽字标签 + 直角面板 / 扫描线
    ============================================================ */
+
+/* Orbitron 标题艺术字体 · 本地自托管（public/fonts，离线可用） */
+@font-face {
+  font-family: "Orbitron";
+  src: url("/fonts/orbitron-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Orbitron";
+  src: url("/fonts/orbitron-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Orbitron";
+  src: url("/fonts/orbitron-900.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --gallery-bg: #050506;
   --gallery-panel: #0a0a0c;
