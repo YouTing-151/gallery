@@ -1,15 +1,20 @@
 # Gallery · 博主作品画廊
 
-单博主个人画廊站点：作品 / 合集展示、点赞收藏评论、小店商品与订单，支持博主、管理员、客服、普通用户四类角色。界面为黑白赛博朋克风格（等宽字标签、直角面板、细网格与扫描线、图片默认灰度）。
+## 项目简介
+
+- **题目**：单博主个人作品画廊（Gallery），一个前后端分离、带 RBAC 权限管理与完整登录体系的 Web 系统。
+- **解决什么问题**：为创作者提供一个展示作品/合集、与访客互动（点赞、收藏、评论、私信、举报）、并通过小店售卖周边商品与处理订单的线上站点；同时支撑管理员、客服对内容、商品、订单与用户进行后台运营。
+- **目标用户**：博主（内容与商品运营）、管理员（用户/权限/内容治理）、客服（订单发货与咨询）、普通访客（浏览、互动、下单、打赏）四类角色。
+- **界面风格**：黑白赛博朋克（等宽字标签、直角面板、细网格与扫描线、图片默认灰度）。
 
 ## 团队与分工表
 
-| 姓名 | 学号 | GitHub | 负责模块 | 主要文件 / 目录 |
-|---|---|---|---|---|
-| 应杭夏 | 24219111218 | — | RBAC 权限体系（角色/权限/用户管理、JWT 认证、令牌黑名单）、商城域（商品/地址/订单/打赏/站点通知/文件上传）、操作审计日志、单元测试、Docker 部署与文档；Vue3 前端工程初版与基础页面骨架、验证码前端接入、标题字体样式 | `gallery-backend/.../{security,service,controller,mapper,dto}`、`gallery-backend/src/test`、`gallery-frontend/` 初版页面、`docs/` |
-| 代庆婷 | 24219111225 | YouTing-151 | 工程骨架与数据库、登录初版、博主主页、合集、作品、点赞/收藏、评论、私信、举报、站内通知、统计、退货退款与身份编号；前端接口对接、全站视觉改版、分身份界面与新增页面 | `controller/{Profile,Collection,Work,Like,Collect,Comment,Message,Report,Notification,Stats}Controller.java`、`gallery-frontend/` 对接与改版页面 |
+| 姓名 | 学号 | GitHub | 负责模块 | 主要文件 / 目录 | 贡献比例 |
+|---|---|---|---|---|---|
+| 应杭夏 | 24219111218 | — | RBAC 权限体系（角色/权限/用户管理、JWT 认证、令牌黑名单）、商城域（商品/地址/订单/打赏/站点通知/文件上传）、操作审计日志、单元测试、Docker 部署与文档；Vue3 前端工程初版与基础页面骨架、验证码前端接入、标题字体样式 | `gallery-backend/.../{security,service,controller,mapper,dto}`、`gallery-backend/src/test`、`gallery-frontend/` 初版页面、`docs/` | 50% |
+| 代庆婷 | 24219111225 | YouTing-151 | 工程骨架与数据库、登录初版、博主主页、合集、作品、点赞/收藏、评论、私信、举报、站内通知、统计、退货退款与身份编号；前端接口对接、全站视觉改版、分身份界面与新增页面 | `controller/{Profile,Collection,Work,Like,Collect,Comment,Message,Report,Notification,Stats}Controller.java`、`gallery-frontend/` 对接与改版页面 | 50% |
 
-> 两人按 1:1 分工，上表模块归属以 Git 提交历史为准；每条都可在 Git 历史里按作者筛出来核对。
+> 两人按 1:1 分工，贡献比例合计 100%；上表模块归属以 Git 提交历史为准，每条都可在 Git 历史里按作者筛出来核对。
 
 ## 功能概览
 
@@ -23,7 +28,37 @@
 - 后端：Java 17、Spring Boot 3.4.4、Spring Security + JWT、MyBatis、MySQL 8、Redis 7（黑名单 + 授权缓存，可降级）、Maven、Lombok、BCrypt
 - 前端：Vue 3、Vite 5、Pinia、Vue Router 4、Axios、Element Plus
 - 部署：Docker 多阶段构建 + Docker Compose（app / MySQL / Redis 一键起）
-- 测试：JUnit 5、Mockito、H2、MockMvc、JaCoCo（当前 185 个用例全绿，含 10 个 H2 全链路集成测试，指令覆盖率 71%，报告在 `target/site/jacoco/index.html`）
+- 测试：JUnit 5、Mockito、H2、MockMvc、JaCoCo（当前 **205 个用例全部通过**，含 H2/MockMvc 全链路集成测试；整体指令覆盖率 69%、Service 层行覆盖率 70.4%，报告在 `target/site/jacoco/index.html`，存档截图见 [docs/coverage/](docs/coverage/)）
+
+## 第三方依赖与代码声明
+
+- 本项目**未使用**若依（RuoYi）、JeecgBoot、Pig 等现成全栈后台脚手架；RBAC 权限、登录认证、业务接口均为本项目自行实现，仅参考其设计思路。
+- 后端开源依赖（`gallery-backend/pom.xml`）：
+
+| 依赖 | 版本 | 用途 |
+|---|---|---|
+| Spring Boot Starter Web / Validation / AOP | 3.4.4（随父工程） | Web 框架、参数校验、审计切面 |
+| Spring Security + spring-security-crypto | 随父工程 | 过滤器链、方法级鉴权、BCrypt 密码哈希 |
+| MyBatis Spring Boot Starter | 3.0.4 | 数据访问层，手写 XML SQL |
+| MySQL Connector/J | 随父工程 | MySQL 8 驱动 |
+| Spring Data Redis | 随父工程 | Token 黑名单与授权缓存（可降级数据库） |
+| JJWT | 0.12.6 | JWT 签发与解析 |
+| Lombok | 随父工程 | 实体/VO 样板代码简化 |
+| H2 / spring-security-test / spring-boot-starter-test | test | 内存库集成测试、MockMvc、Mockito、JUnit 5 |
+| JaCoCo | 0.8.12 | 覆盖率统计 |
+
+- 前端开源依赖（`gallery-frontend/package.json`）：
+
+| 依赖 | 版本 | 用途 |
+|---|---|---|
+| Vue | 3.4.21 | 视图框架（组合式 API） |
+| Vue Router | 4.3.0 | 路由与守卫 |
+| Pinia | 2.1.7 | 登录状态管理 |
+| Axios | 1.6.8 | HTTP 客户端封装 |
+| Element Plus | 2.6.3 | UI 组件库 |
+| Vite | 5.2.8 | 构建与开发服务器 |
+
+- AI 工具使用情况、核心提示词原文与本人修改说明见 [docs/AI提示词记录.md](docs/AI提示词记录.md)。
 
 ## 目录结构
 
@@ -54,15 +89,15 @@ gallery/
 
 - 库名：`gallery_db`，本地连接 `localhost:3306`，账号 `root` / 密码 `123456`
 - 初始化顺序：`sql/schema.sql` → `sql/schema_rbac.sql` → `sql/data.sql`
-- 共 17 张表：业务 12 张 + RBAC 5 张（role / permission / user_role / role_permission / token_blacklist）
+- 共 23 张表：业务 18 张 + RBAC 5 张（role / permission / user_role / role_permission / token_blacklist）
 - 演示账号（密码明文均为 `123456`）：
 
 | 账号 | 角色 | 昵称 | 身份编号 |
 |---|---|---|---|
-| blogger01 | blogger 博主 | 听雨 | BG10001 |
-| admin01 | admin 管理员 | 管理小助手 | AD10001 |
-| service01 | service 客服 | 客服小助手 | SV10001 |
-| user01 | user 普通用户 | 访客小林 | U10001 |
+| blogger01 | blogger 博主 | 听雨 | BG0000001 |
+| admin01 | admin 管理员 | 管理小助手 | AD0000001 |
+| service01 | service 客服 | 客服小助手 | SV0000001 |
+| user01 | user 普通用户 | 访客小林 | USER0000001 |
 
 ## 本地运行
 
@@ -91,7 +126,7 @@ cd gallery-backend
 | 站点通知 | 管理员发布 / 删除、全员查看、分页搜索 | `/api/notices` 系列 |
 | 文件上传 | 类型白名单、5MB 上限、防路径穿越、静态资源映射 | `POST /api/files/upload` |
 | 操作审计日志 | `@Audit` 切面记录、敏感信息脱敏、管理员分页查询 | `/api/admin/audit-logs` 系列 |
-| 单元测试 | 上列模块 Mockito 单测 + H2/MockMvc 全链路集成测试，全套 185 用例 | — |
+| 单元测试 | 上列模块 Mockito 单测 + H2/MockMvc 全链路集成测试，全套 205 用例全部通过 | — |
 | Docker 部署 | 多阶段 Dockerfile、Compose 编排 MySQL/Redis、免登录健康检查、部署文档 | `GET /api/health`、`Dockerfile`、`docker-compose.yml` |
 | 前端初版与样式 | Vue3 工程初版与 14 个基础页面骨架（登录选身份/主页/小店/订单/地址/管理后台）、登录注册页图形验证码前端接入、标题 Orbitron 艺术字体与全局加粗 | — |
 
@@ -99,9 +134,9 @@ cd gallery-backend
 
 | 模块 | 内容 | 接口 |
 |---|---|---|
-| 工程骨架 / 数据库 | Spring Boot 3.4.4 工程、12 张表 DDL + 种子数据 | — |
+| 工程骨架 / 数据库 | Spring Boot 3.4.4 工程、业务表 DDL + 种子数据 | — |
 | 通用基础设施 | `Result`、`BusinessException`、`GlobalExceptionHandler`、`RoleConstant` | — |
-| 实体层 / 用户数据层 | 12 张表实体、UserMapper、BlogProfileMapper | — |
+| 实体层 / 用户数据层 | 业务表实体、UserMapper、BlogProfileMapper | — |
 | 登录（初版） | BCrypt 校验、状态校验、所选身份与账号角色一致 | `POST /api/auth/login` |
 | 博主主页 | 主页信息查询与修改 | `GET/PUT /api/profile` |
 | 合集管理 | 无限嵌套（`parent_id` 自关联）、树形返回、父合集校验、防环、删除占用校验 | `/api/collections` |
@@ -128,8 +163,18 @@ npm run dev                     # 浏览器打开 http://localhost:5173
 
 ```bash
 cd gallery-backend
-mvn test                        # 185 个用例，报告：target/site/jacoco/index.html
+mvn test                        # 205 个用例全部通过；报告：target/site/jacoco/index.html
 ```
+
+覆盖率报告（JaCoCo 0.8.12）存档截图：
+
+| 整体覆盖率 | Service 层覆盖率 |
+|---|---|
+| ![整体覆盖率](docs/coverage/coverage-overall.png) | ![Service 层覆盖率](docs/coverage/coverage-service.png) |
+
+- 整体指令覆盖率 69%，整体行覆盖率 71.1%；**Service 层行覆盖率 70.4%**（≥60% 达标线）。
+- 覆盖场景：注册（含重复账号）、登录成功/失败/锁定、退出后旧 Token 失效、无权限 403、数据归属越权拦截、订单状态流转与库存扣减、文件上传白名单与路径穿越。
+- 含 3 个 Controller 层测试（Auth / AuditLog / Health）与 H2 + MockMvc 全链路集成测试。
 
 ## Docker 部署
 
@@ -162,7 +207,7 @@ curl http://localhost:8080/api/health
 | 模块 | 内容 | 接口 |
 |---|---|---|
 | 工程骨架 | Spring Boot 3.4.4 工程、依赖、application.yml | — |
-| 数据库设计 | 17 张表 DDL + 演示种子数据 | — |
+| 数据库设计 | 23 张表 DDL + 演示种子数据 | — |
 | 通用基础设施 | 统一返回 `Result`、业务异常、全局异常（400/401/403） | — |
 | RBAC | 角色/权限/用户管理、角色权限矩阵维护 | `/api/admin/**` |
 | 登录认证 | JWT 签发与校验、退出令牌黑名单、所选身份一致性校验 | `/api/auth/**` |
@@ -189,7 +234,7 @@ curl http://localhost:8080/api/health
 | A2 | 图形验证码（JDK2D 绘制算式图、2 分钟过期、一次性消费、登录/注册接入） | 已完成 |
 | A3 | 操作审计日志（`@Audit` 切面 + 敏感信息脱敏 + 管理员分页查询） | 已完成 |
 | A4 | Redis：退出登录黑名单（到期自动回收 + 库兜底）、角色权限热点缓存（变更即时失效） | 已完成 |
-| A5 | 自动化测试进阶：H2 + MockMvc 全链路集成测试 10 例，全套 185 用例 | 已完成 |
+| A5 | 自动化测试进阶：H2 + MockMvc 全链路集成测试，全套 205 用例全部通过 | 已完成 |
 | A6 | 公网部署：多阶段 Dockerfile + Compose 编排 MySQL/Redis/应用 + 健康检查 + 部署文档 | 已完成 |
 
 ## 角色约定
