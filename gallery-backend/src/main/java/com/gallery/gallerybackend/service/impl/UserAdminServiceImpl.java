@@ -105,14 +105,13 @@ public class UserAdminServiceImpl implements UserAdminService {
         user.setAccount(request.getAccount());
         user.setPassword(PasswordUtil.encode(request.getPassword()));
         user.setNickname(request.getNickname());
-        user.setUserCode("TEMP");
-        // 主角色取第一个，用于登录身份校验
+        // 主角色取第一个，用于登录身份校验；身份编号按该身份顺序生成
         user.setRole(roles.get(0).getCode());
+        user.setUserCode(UserServiceImpl.nextUserCode(user.getRole(), userMapper));
         user.setAvatar(request.getAvatar());
         user.setStatus(1);
         userMapper.insert(user);
 
-        userMapper.updateUserCode(user.getId(), UserServiceImpl.userCode(user.getRole(), user.getId()));
         for (Role role : roles) {
             userRoleMapper.insert(new UserRole(user.getId(), role.getId()));
         }
@@ -161,13 +160,18 @@ public class UserAdminServiceImpl implements UserAdminService {
             userRoleMapper.insert(new UserRole(id, role.getId()));
         }
         // 主角色跟随第一个角色，保证登录身份校验一致
+        String newRole = roles.get(0).getCode();
         User update = new User();
         update.setId(id);
         update.setNickname(user.getNickname());
         update.setAvatar(user.getAvatar());
         update.setStatus(user.getStatus());
-        update.setRole(roles.get(0).getCode());
+        update.setRole(newRole);
         userMapper.update(update);
+        // 身份变化时按新身份重新分配编号（例如普通用户被改为管理员 → ADxxxxxxx）
+        if (!newRole.equals(user.getRole())) {
+            userMapper.updateUserCode(id, UserServiceImpl.nextUserCode(newRole, userMapper));
+        }
         // 角色变了，授权快照必须立刻失效，否则新权限要等 TTL 到期才生效
         userAuthorityCache.evict(id);
     }

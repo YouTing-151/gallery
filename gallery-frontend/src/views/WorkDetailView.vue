@@ -157,17 +157,20 @@ const avgRating = computed(() => {
   return (sum / comments.value.length).toFixed(1)
 })
 
-// 作者本人可删自己的评论；管理员/博主凭 comment:delete 可删任意
+// 作者本人可删自己的评论；拥有 comment:delete 权限的博主/管理员可删任意评论
 const canDelete = (c) => {
   const myId = user.profile?.id
-  if (myId && c.userId === myId) return true
+  if (user.isLogin && myId != null && c.userId != null && Number(c.userId) === Number(myId)) return true
   return (user.profile?.permissions || []).includes('comment:delete')
 }
 
-// 不能举报自己的评论 / 自己
+// 不能举报自己的评论 / 自己；博主和管理员有处理权限，直接使用删除/后台处理，不再显示举报入口
 const canReport = (c) => {
   const myId = user.profile?.id
-  return user.isLogin && myId && c.userId !== myId
+  if (!user.isLogin || !myId || c.userId === myId) return false
+  const perms = user.profile?.permissions || []
+  if (perms.includes('report:handle') || perms.includes('comment:delete')) return false
+  return true
 }
 
 // 评论区可直接私信：登录后、不是自己、对方是普通用户或博主
@@ -325,7 +328,9 @@ function onPage(p) {
   loadComments()
 }
 
-onMounted(() => {
+onMounted(async () => {
+  // 先确保登录资料就绪，避免直接打开作品页时自己的评论短暂不显示删除按钮
+  if (user.isLogin && !user.profile) await user.loadProfile().catch(() => {})
   loadWork()
   loadComments()
 })

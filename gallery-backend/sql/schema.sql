@@ -19,7 +19,7 @@ CREATE TABLE `user` (
     `account`     VARCHAR(50)     NOT NULL COMMENT '登录账号（唯一）',
     `password`    VARCHAR(100)    NOT NULL COMMENT '登录密码（加密存储，不存明文）',
     `nickname`    VARCHAR(50)     NOT NULL COMMENT '昵称（允许重名）',
-    `user_code`   VARCHAR(20)     NOT NULL COMMENT '身份编号：USER0000004 / BG0000001 / AD0000002 / SV0000003（昵称可重名，编号唯一）',
+    `user_code`   VARCHAR(20)     NOT NULL COMMENT '身份编号：固定前缀 + 该身份下按创建顺序的 7 位序号（如 USER0000001 / BG0000001 / AD0000001 / SV0000001；昵称可重名，编号唯一）',
     `role`        VARCHAR(20)     NOT NULL COMMENT '角色：blogger/admin/service/user',
     `avatar`      VARCHAR(255)    DEFAULT NULL COMMENT '头像URL',
     `status`      TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：1正常 0已拉黑',
@@ -263,6 +263,21 @@ CREATE TABLE `report` (
     KEY `idx_status` (`status`),
     KEY `idx_target` (`target_type`, `target_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='举报表';
+
+-- 站内通知表（消息、举报处理、订单/发货等事件）
+DROP TABLE IF EXISTS `notification`;
+CREATE TABLE `notification` (
+    `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `user_id`     BIGINT UNSIGNED NOT NULL COMMENT '接收通知的用户ID',
+    `type`        VARCHAR(20)     NOT NULL DEFAULT 'system' COMMENT '类型：message消息/report举报/order订单/system系统',
+    `title`       VARCHAR(100)    NOT NULL COMMENT '通知标题',
+    `content`     VARCHAR(500)    DEFAULT NULL COMMENT '通知内容',
+    `link`        VARCHAR(255)    DEFAULT NULL COMMENT '点击后跳转的前端路由',
+    `is_read`     TINYINT         NOT NULL DEFAULT 0 COMMENT '0未读 1已读',
+    `create_time` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '通知时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_notification_user` (`user_id`, `is_read`, `create_time`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='站内通知表';
 
 -- ------------------------------------------------------------
 -- 16. 会话表（service 售后咨询：user_a=咨询用户、user_b=0 表示客服台；private 用户私信）

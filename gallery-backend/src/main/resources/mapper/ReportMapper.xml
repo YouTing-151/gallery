@@ -63,6 +63,24 @@
         <include refid="reportWhere"/>
     </select>
 
+    <select id="selectMine" resultType="com.gallery.gallerybackend.dto.ReportVO">
+        <include refid="reportSelect"/>
+        WHERE r.reporter_id = #{reporterId}
+        <if test="status != null and status != ''">
+            AND r.status = #{status}
+        </if>
+        ORDER BY r.create_time DESC, r.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countMine" resultType="int">
+        SELECT COUNT(1) FROM report r
+        WHERE r.reporter_id = #{reporterId}
+        <if test="status != null and status != ''">
+            AND r.status = #{status}
+        </if>
+    </select>
+
     <select id="selectById" resultMap="reportResultMap">
         SELECT id, reporter_id, target_type, target_id, reason, detail, status,
                handler_id, handle_note, handle_time, create_time

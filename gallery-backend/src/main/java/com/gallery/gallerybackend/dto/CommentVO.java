@@ -36,7 +36,7 @@ public class CommentVO {
     /** 评论人角色（用于判断能否私信：user / blogger 可私信） */
     private String role;
 
-    /** 评论人身份编号（重名时用于区分，如 USER0000004） */
+    /** 评论人身份编号（重名时用于区分，如 USER0000001） */
     private String userCode;
 
     private LocalDateTime createTime;

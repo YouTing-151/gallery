@@ -36,6 +36,12 @@ public class ReportController {
         return Result.success(reportService.create(request));
     }
 
+    /** 我提交的举报（任意已登录用户，反馈中心查看处理结果） */
+    @GetMapping("/reports/mine")
+    public Result<PageResult<ReportVO>> mine(ReportQuery query) {
+        return Result.success(reportService.myReports(query));
+    }
+
     /** 后台举报列表（博主 / 管理员） */
     @GetMapping("/admin/reports")
     @PreAuthorize("@perm.has('report:list')")

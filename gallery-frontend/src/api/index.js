@@ -30,7 +30,7 @@ export const userApi = {
   detail: (id) => request.get(`/admin/users/${id}`),
   create: (data) => request.post('/admin/users', data),
   update: (id, data) => request.put(`/admin/users/${id}`, data),
-  updateStatus: (id, status) => request.put(`/admin/users/${id}/status`, { status }),
+  updateStatus: (id, status) => request.put(`/admin/users/${id}/status`, null, { params: { status } }),
   updateRoles: (id, roleCodes) => request.put(`/admin/users/${id}/roles`, { roleCodes }),
   resetPassword: (id, password) => request.put(`/admin/users/${id}/password`, { password }),
   remove: (id) => request.delete(`/admin/users/${id}`)
@@ -49,7 +49,7 @@ export const goodsApi = {
   create: (data) => request.post('/goods', data),
   update: (id, data) => request.put(`/goods/${id}`, data),
   remove: (id) => request.delete(`/goods/${id}`),
-  changeStatus: (id, status) => request.put(`/goods/${id}/status`, { status }),
+  changeStatus: (id, status) => request.put(`/goods/${id}/status`, null, { params: { status } }),
   changeStock: (id, price, stock) => request.put(`/goods/${id}/stock`, { price, stock })
 }
 
@@ -145,6 +145,15 @@ export const messageApi = {
 // 举报：登录用户可举报评论/用户；博主、管理员在后台查看处理
 export const reportApi = {
   create: (data) => request.post('/reports', data),
+  mine: (params) => request.get('/reports/mine', { params }),
   page: (params) => request.get('/admin/reports', { params }),
   handle: (id, data) => request.put(`/admin/reports/${id}/handle`, data)
+}
+
+// 站内通知：消息、举报处理、订单/发货等事件
+export const notificationApi = {
+  page: (params) => request.get('/notifications', { params }),
+  unreadCount: () => request.get('/notifications/unread-count'),
+  read: (id) => request.put(`/notifications/${id}/read`),
+  readAll: () => request.put('/notifications/read-all')
 }

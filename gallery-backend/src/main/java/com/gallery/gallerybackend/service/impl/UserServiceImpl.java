@@ -86,13 +86,13 @@ public class UserServiceImpl implements UserService {
         user.setAccount(request.getAccount());
         user.setPassword(PasswordUtil.encode(request.getPassword()));
         user.setNickname(request.getNickname());
-        user.setUserCode("TEMP");
+        // 生成唯一身份编号：固定前缀 + 该身份下按创建顺序排列的 7 位序号（如 USER0000001）
+        user.setUserCode(nextUserCode(DEFAULT_ROLE, userMapper));
         user.setRole(DEFAULT_ROLE);
         user.setStatus(1);
         userMapper.insert(user);
 
-        // 3. 生成唯一身份编号：USER + 7 位主键补零（如 USER0000004），并写入用户-角色关系
-        userMapper.updateUserCode(user.getId(), userCode("user", user.getId()));
+        // 写入用户-角色关系
         userRoleMapper.insert(new UserRole(user.getId(), defaultRole.getId()));
         return user.getId();
     }
@@ -224,16 +224,41 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * 身份编号规则：角色前缀 + 7 位主键补零，普通用户 USER0000004、博主 BG0000001、管理员 AD0000002、客服 SV0000003
+     * 身份编号前缀：博主 BG、管理员 AD、客服 SV、普通用户 USER
      */
-    public static String userCode(String role, Long id) {
-        String prefix = switch (role == null ? "" : role) {
+    public static String userCodePrefix(String role) {
+        return switch (role == null ? "" : role) {
             case "blogger" -> "BG";
             case "admin" -> "AD";
             case "service" -> "SV";
             default -> "USER";
         };
-        return prefix + String.format("%07d", id);
+    }
+
+    /**
+     * 身份编号规则：固定前缀 + 该身份下按创建顺序排列的 7 位序号
+     * （如第一个普通用户 USER0000001、第一个管理员 AD0000001；删除账号后序号不复用）
+     */
+    public static String nextUserCode(String role, UserMapper userMapper) {
+        String prefix = userCodePrefix(role);
+        // 锁定角色行，串行化同一身份下的编号分配（需在事务内调用）
+        userMapper.lockRoleRow(role == null || role.isEmpty() ? DEFAULT_ROLE : role);
+        List<String> codes = userMapper.selectUserCodesByPrefix(prefix);
+        long max = 0L;
+        if (codes != null) {
+            for (String code : codes) {
+                if (code == null || !code.startsWith(prefix)) {
+                    continue;
+                }
+                String suffix = code.substring(prefix.length());
+                try {
+                    max = Math.max(max, Long.parseLong(suffix));
+                } catch (NumberFormatException ignored) {
+                    // 忽略无法解析的历史脏数据，不影响后续编号
+                }
+            }
+        }
+        return prefix + String.format("%07d", max + 1);
     }
 
     /**

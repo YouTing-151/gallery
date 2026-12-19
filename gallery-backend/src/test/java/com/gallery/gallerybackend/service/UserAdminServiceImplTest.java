@@ -202,7 +202,10 @@ class UserAdminServiceImplTest {
         Long id = userAdminService.create(request);
 
         assertEquals(8L, id);
-        verify(userMapper).updateUserCode(anyLong(), anyString());
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userMapper).insert(captor.capture());
+        assertEquals("USER0000001", captor.getValue().getUserCode());
+        verify(userMapper, never()).updateUserCode(anyLong(), anyString());
         verify(userRoleMapper, times(2)).insert(any());
     }
 

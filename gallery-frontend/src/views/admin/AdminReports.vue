@@ -37,6 +37,15 @@
           <el-tag size="small" :type="statusType(row.status)">{{ statusLabel(row.status) }}</el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="处理结果" min-width="150" show-overflow-tooltip>
+        <template #default="{ row }">
+          <template v-if="row.status !== 'pending'">
+            <div>{{ row.handleNote || '（无补充说明）' }}</div>
+            <div class="muted result-by">{{ row.handlerNickname || '工作人员' }} · {{ row.handleTime || '' }}</div>
+          </template>
+          <span v-else class="muted">-</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="createTime" label="举报时间" width="155" />
       <el-table-column label="操作" width="90">
         <template #default="{ row }">
@@ -150,4 +159,5 @@ onMounted(load)
   border: 1px solid var(--gallery-line); font-size: 13px; line-height: 1.8; }
 .detail p { margin: 0; }
 .handled { font-size: 12px; }
+.result-by { font-size: 11px; margin-top: 2px; }
 </style>

@@ -16,6 +16,7 @@ const routes = [
   { path: '/addresses', component: () => import('../views/ShopView.vue') },
   { path: '/service', component: () => import('../views/ServiceView.vue'), meta: { public: true } },
   { path: '/messages', component: () => import('../views/MessagesView.vue') },
+  { path: '/feedback', component: () => import('../views/FeedbackView.vue') },
   {
     path: '/admin',
     component: () => import('../views/admin/AdminLayout.vue'),
@@ -38,10 +39,10 @@ router.beforeEach((to) => {
   const token = localStorage.getItem('token')
   if (!to.meta.public && !token) return '/login'
   if (to.path === '/login' && token) return '/'
-  // 博主/管理员/客服不需要「我的收藏」「收货地址」，直接回小店
+  // 所有登录身份都可以点赞/收藏并使用「我的收藏」，只有收货地址仍只给普通用户
   if (token) {
     const user = useUserStore()
-    if (user.isStaff && (to.path === '/collected' || to.path === '/addresses')) return '/shop'
+    if (user.isStaff && to.path === '/addresses') return '/shop'
   }
   return true
 })

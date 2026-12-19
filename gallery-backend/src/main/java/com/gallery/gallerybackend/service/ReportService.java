@@ -17,6 +17,9 @@ public interface ReportService {
     /** 后台分页查询举报列表 */
     PageResult<ReportVO> page(ReportQuery query);
 
+    /** 当前登录用户提交的举报及处理结果（反馈中心用） */
+    PageResult<ReportVO> myReports(ReportQuery query);
+
     /**
      * 处理举报：
      * delete_comment 删除被举报评论；ban_user 封禁被举报用户；ignore 驳回举报

@@ -147,7 +147,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { messageApi } from '../api'
 import { useUserStore } from '../stores/user'
@@ -238,6 +238,20 @@ async function loadMyChat() {
   }
 }
 
+async function refreshMyChat() {
+  if (!myConvId.value) return
+  try {
+    const res = await messageApi.messages(myConvId.value)
+    const list = res.data?.list || []
+    const changed = list.length !== myMessages.value.length
+      || list.some((m, i) => m.id !== myMessages.value[i]?.id || m.content !== myMessages.value[i]?.content)
+    if (changed) {
+      myMessages.value = list
+      await scrollToBottom(userMsgBox)
+    }
+  } catch (e) { /* 轮询失败保持当前界面 */ }
+}
+
 async function sendUser() {
   const content = draft.value.trim()
   if (!content) return ElMessage.warning('请输入要发送的内容')
@@ -259,23 +273,38 @@ const staffMsgBox = ref(null)
 
 const activeConvRaw = computed(() => active.value?.raw || {})
 
-async function loadServiceConvs() {
+async function loadServiceConvs(silent = false) {
   try {
     const res = await messageApi.adminService({ page: 1, size: 100 })
     serviceConvs.value = res.data?.list || []
-  } catch (e) { serviceConvs.value = [] }
+  } catch (e) { if (!silent) serviceConvs.value = [] }
 }
 
-async function loadPrivateConvs() {
+async function loadPrivateConvs(silent = false) {
   if (!can('message:private')) return
   try {
     const res = await messageApi.adminPrivate({ page: 1, size: 100 })
     privateConvs.value = res.data?.list || []
-  } catch (e) { privateConvs.value = [] }
+  } catch (e) { if (!silent) privateConvs.value = [] }
+}
+
+async function refreshStaffMessages() {
+  if (!active.value) return
+  try {
+    const res = await messageApi.messages(active.value.id)
+    const list = res.data?.list || []
+    const changed = list.length !== staffMessages.value.length
+      || list.some((m, i) => m.id !== staffMessages.value[i]?.id || m.content !== staffMessages.value[i]?.content)
+    if (changed) {
+      staffMessages.value = list
+      await scrollToBottom(staffMsgBox)
+    }
+  } catch (e) { /* 轮询失败保持当前界面 */ }
 }
 
 async function openConv(kind, conv) {
   active.value = { kind, id: conv.id, raw: conv }
+  staffMessages.value = []
   try {
     const res = await messageApi.messages(conv.id)
     staffMessages.value = res.data?.list || []
@@ -304,16 +333,52 @@ function onStaffTab() {
   else loadPrivateConvs()
 }
 
+let pollTimer = null
+let polling = false
+
+async function poll() {
+  if (polling || sending.value || document.hidden || !user.isLogin) return
+  polling = true
+  try {
+    if (!user.isStaff) {
+      await refreshMyChat()
+    } else if (staffTab.value === 'service' && can('message:service')) {
+      await loadServiceConvs(true)
+      if (active.value?.kind === 'service') {
+        const current = serviceConvs.value.find((c) => c.id === active.value.id)
+        if (current) {
+          current.unread = 0
+          active.value = { kind: 'service', id: current.id, raw: current }
+        }
+        await refreshStaffMessages()
+      }
+    } else if (staffTab.value === 'private' && can('message:private')) {
+      await loadPrivateConvs(true)
+      if (active.value?.kind === 'private') {
+        const current = privateConvs.value.find((c) => c.id === active.value.id)
+        if (current) active.value = { kind: 'private', id: current.id, raw: current }
+        await refreshStaffMessages()
+      }
+    }
+    await user.loadUnread()
+  } catch (e) { /* 轮询失败保持当前界面 */ } finally { polling = false }
+}
+
 onMounted(async () => {
   if (!user.isLogin) return
   if (!user.profile) await user.loadProfile().catch(() => {})
   if (!user.isStaff) {
-    loadMyChat()
-    return
+    await loadMyChat()
+  } else {
+    if (!can('message:service') && can('message:private')) staffTab.value = 'private'
+    if (staffTab.value === 'service') await loadServiceConvs()
+    else await loadPrivateConvs()
   }
-  if (!can('message:service') && can('message:private')) staffTab.value = 'private'
-  if (staffTab.value === 'service') loadServiceConvs()
-  else loadPrivateConvs()
+  pollTimer = setInterval(poll, 3000)
+})
+
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer)
 })
 </script>
 

@@ -14,6 +14,7 @@ import com.gallery.gallerybackend.mapper.GoodsMapper;
 import com.gallery.gallerybackend.mapper.OrderMapper;
 import com.gallery.gallerybackend.security.LoginUser;
 import com.gallery.gallerybackend.security.SecurityUtils;
+import com.gallery.gallerybackend.service.NotificationService;
 import com.gallery.gallerybackend.service.OrderService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,10 +48,14 @@ public class OrderServiceImpl implements OrderService {
     private final GoodsMapper goodsMapper;
     private final AddressMapper addressMapper;
 
-    public OrderServiceImpl(OrderMapper orderMapper, GoodsMapper goodsMapper, AddressMapper addressMapper) {
+    private final NotificationService notificationService;
+
+    public OrderServiceImpl(OrderMapper orderMapper, GoodsMapper goodsMapper, AddressMapper addressMapper,
+                            NotificationService notificationService) {
         this.orderMapper = orderMapper;
         this.goodsMapper = goodsMapper;
         this.addressMapper = addressMapper;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -87,6 +92,11 @@ public class OrderServiceImpl implements OrderService {
         orders.setAddress(address.getDetailAddress());
         orders.setStatus(PENDING);
         orderMapper.insert(orders);
+        notificationService.notify(userId, "order", "订单已创建",
+                "订单 " + orders.getOrderNo() + "（" + goods.getName() + " ×" + orders.getQuantity()
+                        + "，¥" + orders.getTotalAmount() + "）已创建，请尽快支付", "/orders");
+        notificationService.notifyPermission("order:list", userId, "order", "新订单待支付",
+                "订单 " + orders.getOrderNo() + "（¥" + orders.getTotalAmount() + "）等待用户支付", "/admin/orders");
         return orders.getId();
     }
 
@@ -95,6 +105,10 @@ public class OrderServiceImpl implements OrderService {
     public void pay(Long id) {
         Orders orders = getOwned(id);
         changeStatus(orders, PENDING, PAID, "只有待付款订单可以支付");
+        notificationService.notify(orders.getUserId(), "order", "支付成功",
+                "订单 " + orders.getOrderNo() + " 已支付 ¥" + orders.getTotalAmount() + "，等待发货", "/orders");
+        notificationService.notifyPermission("order:list", orders.getUserId(), "order", "订单已付款待发货",
+                "订单 " + orders.getOrderNo() + "（¥" + orders.getTotalAmount() + "）已付款，请及时发货", "/admin/orders");
     }
 
     @Override
@@ -105,6 +119,8 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException(ResultCode.FORBIDDEN, "只有客服或管理员可以发货");
         }
         changeStatus(orders, PAID, SHIPPED, "只有已付款订单可以发货");
+        notificationService.notify(orders.getUserId(), "order", "订单已发货",
+                "订单 " + orders.getOrderNo() + " 已发货，请注意查收", "/orders");
     }
 
     @Override
@@ -112,6 +128,8 @@ public class OrderServiceImpl implements OrderService {
     public void complete(Long id) {
         Orders orders = getOwned(id);
         changeStatus(orders, SHIPPED, DONE, "只有已发货订单可以确认收货");
+        notificationService.notify(orders.getUserId(), "order", "订单已完成",
+                "订单 " + orders.getOrderNo() + " 已确认收货，感谢你的购买", "/orders");
     }
 
     @Override
@@ -125,6 +143,10 @@ public class OrderServiceImpl implements OrderService {
         changeStatus(orders, PENDING, CANCELLED, "只有待付款订单可以取消，已付款请走退货退款");
         // 取消成功后回补库存
         goodsMapper.restoreStock(orders.getGoodsId(), orders.getQuantity());
+        if (!orders.getUserId().equals(SecurityUtils.currentUserId())) {
+            notificationService.notify(orders.getUserId(), "order", "订单已取消",
+                    "订单 " + orders.getOrderNo() + " 已被取消，库存已回补", "/orders");
+        }
     }
 
     @Override
@@ -144,6 +166,8 @@ public class OrderServiceImpl implements OrderService {
         }
         // 退款成功回补库存
         goodsMapper.restoreStock(orders.getGoodsId(), orders.getQuantity());
+        notificationService.notify(orders.getUserId(), "order", "订单已退款",
+                "订单 " + orders.getOrderNo() + " 已退款 ¥" + orders.getTotalAmount() + "，库存已回补", "/orders");
     }
 
     @Override

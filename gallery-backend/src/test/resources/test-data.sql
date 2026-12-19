@@ -76,13 +76,13 @@ WHERE p.code IN ('auth:me','user:list','user:create','user:update','user:delete'
                  'user:assign-role','role:list','role:update','role:assign-perm','comment:list',
                  'comment:delete','notice:list','notice:create','notice:delete','order:list',
                  'order:detail','goods:list','work:list','collection:list','reward:list','audit:list',
-                 'report:list','report:handle','message:service');
+                 'report:list','report:handle','message:service','like:add','like:remove','collect:add','collect:remove');
 
 INSERT INTO role_permission (role_id, permission_id)
 SELECT 3, p.id FROM permission p
 WHERE p.code IN ('auth:me','goods:list','goods:update','goods:status','goods:stock','order:list',
                  'order:detail','order:ship','comment:list','comment:create','work:list',
-                 'collection:list','notice:list','message:service');
+                 'collection:list','notice:list','message:service','like:add','like:remove','collect:add','collect:remove');
 
 INSERT INTO role_permission (role_id, permission_id)
 SELECT 4, p.id FROM permission p

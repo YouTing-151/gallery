@@ -10,7 +10,7 @@ public class UserBriefVO {
 
     private Long id;
 
-    /** 身份编号，如 USER0000004（重名时靠它唯一区分） */
+    /** 身份编号，如 USER0000001（重名时靠它唯一区分） */
     private String userCode;
 
     private String nickname;

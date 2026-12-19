@@ -6,8 +6,11 @@
         <router-link to="/">主页</router-link>
         <router-link to="/works">作品</router-link>
         <router-link to="/collections">合集</router-link>
-        <router-link v-if="user.isLogin && !user.isStaff" to="/collected">我的收藏</router-link>
+        <router-link v-if="user.isLogin" to="/collected">我的收藏</router-link>
         <router-link v-if="user.isLogin && (!user.isStaff || user.roleCode === 'blogger')" to="/messages">私信</router-link>
+        <router-link v-if="user.isLogin" to="/feedback" class="feedback-link">
+          反馈中心<span v-if="user.unreadCount > 0" class="nav-badge">{{ user.unreadCount > 99 ? '99+' : user.unreadCount }}</span>
+        </router-link>
         <router-link to="/shop">小店</router-link>
         <router-link v-if="user.isStaff" to="/admin">{{ adminLabel }}</router-link>
       </nav>
@@ -75,7 +78,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { authApi } from './api'
@@ -103,7 +106,17 @@ const fabLabel = computed(() => ({
 // 头像缺省时用昵称首字
 const initial = computed(() => (user.profile?.nickname || user.profile?.account || 'U').slice(0, 1).toUpperCase())
 
-onMounted(() => { user.loadProfile().catch(() => {}) })
+let unreadTimer = null
+onMounted(() => {
+  user.loadProfile().catch(() => {})
+  if (user.isLogin) user.loadUnread()
+  unreadTimer = setInterval(() => { if (user.isLogin) user.loadUnread() }, 30000)
+})
+onUnmounted(() => { if (unreadTimer) clearInterval(unreadTimer) })
+watch(() => user.isLogin, (loggedIn) => {
+  if (loggedIn) user.loadUnread()
+  else user.unreadCount = 0
+})
 
 const nickVisible = ref(false)
 const nickDraft = ref('')
@@ -224,6 +237,12 @@ main { position: relative; z-index: 3; }
 .links a:hover::after,
 .links a.router-link-active::after { width: 100%; }
 .links a.router-link-active { color: #fff; }
+.feedback-link { display: inline-flex; align-items: center; gap: 6px; }
+.nav-badge {
+  min-width: 16px; height: 16px; padding: 0 4px; display: inline-grid; place-items: center;
+  background: #fff; color: #000; font-size: 10px; font-weight: 800; letter-spacing: 0;
+  border-radius: 8px; line-height: 1;
+}
 
 .right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .account { display: flex; align-items: center; gap: 10px; }

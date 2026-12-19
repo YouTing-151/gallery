@@ -157,6 +157,7 @@ WHERE p.code IN ('auth:me','user:list','user:create','user:update','user:delete'
                  'role:list','comment:list',
                  'comment:delete','notice:list','notice:create','notice:delete','order:list',
                  'order:detail','order:cancel','order:refund','goods:list','work:list','collection:list','reward:list','audit:list',
+                 'like:add','like:remove','collect:add','collect:remove',
                  'report:list','report:handle','message:service');
 
 -- 客服：商品价格库存、订单发货、回复咨询
@@ -164,6 +165,7 @@ INSERT INTO `role_permission` (`role_id`, `permission_id`)
 SELECT 3, p.id FROM `permission` p
 WHERE p.code IN ('auth:me','goods:list','goods:update','goods:status','goods:stock','order:list',
                  'order:detail','order:ship','order:cancel','order:refund','comment:list','comment:create','work:list',
+                 'like:add','like:remove','collect:add','collect:remove',
                  'collection:list','notice:list','message:service');
 
 -- 普通用户：浏览、互动、下单、打赏

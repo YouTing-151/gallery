@@ -30,9 +30,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -47,6 +50,9 @@ class CommentServiceImplTest {
 
     @Mock
     private WorkMapper workMapper;
+
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private CommentServiceImpl commentService;
@@ -136,6 +142,7 @@ class CommentServiceImplTest {
             commentService.delete(9L);
         }
         verify(commentMapper).deleteById(9L);
+        verifyNoInteractions(notificationService);
     }
 
     @Test
@@ -150,6 +157,9 @@ class CommentServiceImplTest {
             commentService.delete(9L);
         }
         verify(commentMapper).deleteById(9L);
+        // 被工作人员删除时通知评论作者
+        verify(notificationService).notify(eq(2L), eq("system"), eq("你的评论已被删除"),
+                contains("画得真好"), eq("/works/1"));
     }
 
     @Test

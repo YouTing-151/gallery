@@ -58,6 +58,9 @@ class OrderServiceImplTest {
     @Mock
     private AddressMapper addressMapper;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private OrderServiceImpl orderService;
 

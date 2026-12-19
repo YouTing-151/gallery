@@ -26,6 +26,16 @@ public interface UserMapper {
     User selectByRole(@Param("role") String role);
 
     /**
+     * 锁定角色行，串行化同一角色的身份编号生成（需在事务内调用）
+     */
+    int lockRoleRow(@Param("role") String role);
+
+    /**
+     * 查询某个身份前缀下已使用的身份编号，用于按身份顺序生成下一个编号
+     */
+    List<String> selectUserCodesByPrefix(@Param("prefix") String prefix);
+
+    /**
      * 分页查询用户（账号/昵称关键词、角色、状态筛选）
      */
     List<User> selectPage(@Param("keyword") String keyword,

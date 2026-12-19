@@ -6,11 +6,13 @@ import com.gallery.gallerybackend.dto.CommentRequest;
 import com.gallery.gallerybackend.dto.CommentVO;
 import com.gallery.gallerybackend.dto.PageResult;
 import com.gallery.gallerybackend.entity.Comment;
+import com.gallery.gallerybackend.entity.Work;
 import com.gallery.gallerybackend.mapper.CommentMapper;
 import com.gallery.gallerybackend.mapper.WorkMapper;
 import com.gallery.gallerybackend.security.LoginUser;
 import com.gallery.gallerybackend.security.SecurityUtils;
 import com.gallery.gallerybackend.service.CommentService;
+import com.gallery.gallerybackend.service.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,9 +32,13 @@ public class CommentServiceImpl implements CommentService {
 
     private final WorkMapper workMapper;
 
-    public CommentServiceImpl(CommentMapper commentMapper, WorkMapper workMapper) {
+    private final NotificationService notificationService;
+
+    public CommentServiceImpl(CommentMapper commentMapper, WorkMapper workMapper,
+                              NotificationService notificationService) {
         this.commentMapper = commentMapper;
         this.workMapper = workMapper;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -90,6 +96,33 @@ public class CommentServiceImpl implements CommentService {
         }
         commentMapper.deleteLikesByCommentId(commentId);
         commentMapper.deleteById(commentId);
+        if (!isAuthor) {
+            notifyCommentDeleted(comment);
+        }
+    }
+
+    /** 评论被工作人员删除时，通知评论作者 */
+    private void notifyCommentDeleted(Comment comment) {
+        Long authorId = comment.getUserId();
+        if (authorId == null) {
+            return;
+        }
+        String workName = "该作品";
+        String link = null;
+        if (comment.getWorkId() != null) {
+            Work work = workMapper.selectById(comment.getWorkId());
+            if (work != null && work.getTitle() != null && !work.getTitle().isBlank()) {
+                workName = "《" + work.getTitle().trim() + "》";
+            }
+            link = "/works/" + comment.getWorkId();
+        }
+        String excerpt = comment.getContent() == null ? "" : comment.getContent().trim().replaceAll("\\s+", " ");
+        if (excerpt.length() > 60) {
+            excerpt = excerpt.substring(0, 60) + "…";
+        }
+        String content = "你在作品" + workName + "下发布的评论"
+                + (excerpt.isEmpty() ? "" : "「" + excerpt + "」") + "已被工作人员删除。";
+        notificationService.notify(authorId, "system", "你的评论已被删除", content, link);
     }
 
     @Override

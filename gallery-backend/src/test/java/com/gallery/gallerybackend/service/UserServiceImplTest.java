@@ -113,8 +113,21 @@ class UserServiceImplTest {
         // 数据库中不能出现明文密码
         org.junit.jupiter.api.Assertions.assertNotEquals("abc123", saved.getPassword());
         org.junit.jupiter.api.Assertions.assertTrue(PasswordUtil.matches("abc123", saved.getPassword()));
-        verify(userMapper).updateUserCode(anyLong(), anyString());
+        assertEquals("USER0000001", saved.getUserCode());
+        verify(userMapper, org.mockito.Mockito.never()).updateUserCode(anyLong(), anyString());
         verify(userRoleMapper).insert(any());
+    }
+
+    @Test
+    @DisplayName("身份编号：各身份独立计数，按同前缀最大序号 +1 生成")
+    void nextUserCodePerRoleSequence() {
+        when(userMapper.selectUserCodesByPrefix("USER")).thenReturn(List.of("USER0000001", "USER0000003"));
+        when(userMapper.selectUserCodesByPrefix("AD")).thenReturn(List.of());
+
+        assertEquals("USER0000004", UserServiceImpl.nextUserCode("user", userMapper));
+        assertEquals("AD0000001", UserServiceImpl.nextUserCode("admin", userMapper));
+        assertEquals("BG", UserServiceImpl.userCodePrefix("blogger"));
+        assertEquals("SV", UserServiceImpl.userCodePrefix("service"));
     }
 
     @Test

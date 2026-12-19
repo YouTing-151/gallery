@@ -15,6 +15,7 @@ import com.gallery.gallerybackend.mapper.UserMapper;
 import com.gallery.gallerybackend.security.LoginUser;
 import com.gallery.gallerybackend.security.SecurityUtils;
 import com.gallery.gallerybackend.service.MessageService;
+import com.gallery.gallerybackend.service.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,11 +44,14 @@ public class MessageServiceImpl implements MessageService {
 
     private final UserMapper userMapper;
 
+    private final NotificationService notificationService;
+
     public MessageServiceImpl(ConversationMapper conversationMapper, MessageMapper messageMapper,
-                              UserMapper userMapper) {
+                              UserMapper userMapper, NotificationService notificationService) {
         this.conversationMapper = conversationMapper;
         this.messageMapper = messageMapper;
         this.userMapper = userMapper;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -169,7 +173,30 @@ public class MessageServiceImpl implements MessageService {
         message.setContent(text);
         messageMapper.insert(message);
         conversationMapper.touch(conversationId, text, LocalDateTime.now());
+        notifyReceiver(conv, uid, text);
         return message.getId();
+    }
+
+    /** 新消息站内通知：私信通知对方；客服咨询通知有客服权限的工作人员，客服回复则通知咨询用户 */
+    private void notifyReceiver(Conversation conv, Long senderId, String text) {
+        String preview = text.length() > 60 ? text.substring(0, 60) + "…" : text;
+        if (TYPE_SERVICE.equals(conv.getType())) {
+            if (senderId.equals(conv.getUserAId())) {
+                notificationService.notifyPermission(PERM_SERVICE, senderId, "message",
+                        "新的客服咨询", "收到一条新的售后咨询：" + preview, "/service");
+            } else {
+                notificationService.notify(conv.getUserAId(), "message",
+                        "客服回复了你的咨询", preview, "/service");
+            }
+            return;
+        }
+        if (TYPE_PRIVATE.equals(conv.getType())) {
+            Long receiverId = senderId.equals(conv.getUserAId()) ? conv.getUserBId() : conv.getUserAId();
+            if (receiverId != null && !receiverId.equals(senderId)) {
+                notificationService.notify(receiverId, "message",
+                        "收到新的私信", preview, "/messages?conv=" + conv.getId());
+            }
+        }
     }
 
     @Override

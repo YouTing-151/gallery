@@ -17,6 +17,7 @@ DROP TABLE IF EXISTS address;
 DROP TABLE IF EXISTS goods;
 DROP TABLE IF EXISTS message;
 DROP TABLE IF EXISTS conversation;
+DROP TABLE IF EXISTS notification;
 DROP TABLE IF EXISTS report;
 DROP TABLE IF EXISTS comment_like;
 DROP TABLE IF EXISTS comment;
@@ -122,6 +123,17 @@ CREATE TABLE report (
     handle_note  VARCHAR(255) DEFAULT NULL,
     handle_time  DATETIME DEFAULT NULL,
     create_time  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE notification (
+    id          BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id     BIGINT NOT NULL,
+    type        VARCHAR(20) NOT NULL DEFAULT 'system',
+    title       VARCHAR(100) NOT NULL,
+    content     VARCHAR(500) DEFAULT NULL,
+    link        VARCHAR(255) DEFAULT NULL,
+    is_read     TINYINT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE conversation (

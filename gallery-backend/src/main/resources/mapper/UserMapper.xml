@@ -39,6 +39,15 @@
         LIMIT 1
     </select>
 
+    <select id="lockRoleRow" resultType="java.lang.Integer">
+        SELECT id FROM role WHERE code = #{role} FOR UPDATE
+    </select>
+
+    <select id="selectUserCodesByPrefix" resultType="java.lang.String">
+        SELECT user_code FROM `user`
+        WHERE user_code LIKE CONCAT(#{prefix}, '%')
+    </select>
+
     <sql id="pageWhere">
         <where>
             <if test="keyword != null and keyword != ''">

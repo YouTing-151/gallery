@@ -43,9 +43,9 @@ public class CommentController {
         return Result.success(commentService.create(id, request));
     }
 
-    /** 有任一评论权限即可进入，作者本人 / 管理员的具体判断在 service 内完成 */
-    @DeleteMapping("/comments/{id}")
-    @PreAuthorize("@perm.hasAny('comment:create', 'comment:delete')")
+    /** 登录即可进入；作者本人或拥有 comment:delete 权限的删除判断在 service 内完成 */
+    @DeleteMapping("/comments/{id:\\d+}")
+    @PreAuthorize("isAuthenticated()")
     public Result<Void> delete(@PathVariable Long id) {
         commentService.delete(id);
         return Result.success();

@@ -31,6 +31,14 @@ public interface ReportMapper {
 
     int countPage(@Param("query") ReportQuery query);
 
+    /** 当前用户提交的举报（带处理结果），按时间倒序 */
+    List<ReportVO> selectMine(@Param("reporterId") Long reporterId,
+                              @Param("status") String status,
+                              @Param("offset") int offset,
+                              @Param("size") int size);
+
+    int countMine(@Param("reporterId") Long reporterId, @Param("status") String status);
+
     int updateHandle(@Param("id") Long id,
                      @Param("status") String status,
                      @Param("handlerId") Long handlerId,

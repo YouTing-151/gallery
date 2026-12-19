@@ -52,7 +52,7 @@
 
     <!-- 发起私信：搜索用户 -->
     <el-dialog v-model="newVisible" title="发起私信" width="420px">
-      <el-input v-model="keyword" placeholder="输入对方ID搜索，如 USER0000004" clearable
+      <el-input v-model="keyword" placeholder="输入对方ID搜索，如 USER0000001" clearable
                 @keyup.enter="search" @clear="search" />
       <div class="search-list">
         <div v-if="!results.length" class="empty small">{{ keyword.trim() ? '没有找到该ID对应的用户或博主' : '输入对方ID查找（昵称可以重名，ID唯一）' }}</div>
@@ -70,7 +70,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { messageApi } from '../api'
@@ -103,19 +103,42 @@ async function scrollBottom() {
   if (msgBox.value) msgBox.value.scrollTop = msgBox.value.scrollHeight
 }
 
-async function loadConvs() {
+function messageChanged(list) {
+  if (list.length !== messages.value.length) return true
+  return list.some((m, i) => {
+    const old = messages.value[i]
+    return !old || old.id !== m.id || old.content !== m.content || old.createTime !== m.createTime
+  })
+}
+
+async function loadConvs(silent = false) {
   try {
     const res = await messageApi.conversations()
     convs.value = res.data || []
-  } catch (e) { convs.value = [] }
+  } catch (e) { if (!silent) convs.value = [] }
+}
+
+async function refreshActive(silent = false) {
+  if (!active.value) return
+  const convId = active.value.id
+  try {
+    const res = await messageApi.messages(convId, { page: 1, size: 200 })
+    const list = res.data?.list || []
+    if (messageChanged(list)) {
+      messages.value = list
+      await scrollBottom()
+    }
+  } catch (e) { if (!silent) messages.value = [] }
 }
 
 async function openConv(c) {
   active.value = c
+  c.unread = 0
+  // 切换会话时立即拉取；同一会话内轮询只增量刷新
+  messages.value = []
   try {
     const res = await messageApi.messages(c.id, { page: 1, size: 200 })
     messages.value = res.data?.list || []
-    c.unread = 0
     await scrollBottom()
   } catch (e) { messages.value = [] }
 }
@@ -162,6 +185,26 @@ async function startWith(u) {
   } catch (e) { /* 拦截器已提示 */ }
 }
 
+let pollTimer = null
+let polling = false
+
+async function poll() {
+  if (polling || sending.value || document.hidden) return
+  polling = true
+  try {
+    await loadConvs(true)
+    if (active.value) {
+      const current = convs.value.find((c) => c.id === active.value.id)
+      if (current) {
+        current.unread = 0
+        active.value = current
+      }
+      await refreshActive(true)
+    }
+    await user.loadUnread()
+  } catch (e) { /* 轮询失败保持当前界面 */ } finally { polling = false }
+}
+
 onMounted(async () => {
   if (!user.profile) await user.loadProfile().catch(() => {})
   await loadConvs()
@@ -171,6 +214,11 @@ onMounted(async () => {
     const target = convs.value.find((c) => c.id === convId)
     if (target) await openConv(target)
   }
+  pollTimer = setInterval(poll, 3000)
+})
+
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer)
 })
 </script>
 
