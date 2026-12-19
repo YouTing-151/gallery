@@ -26,7 +26,11 @@ INSERT INTO `collection` (`id`, `name`, `parent_id`, `sort`) VALUES
 -- 演示作品
 INSERT INTO `work` (`collection_id`, `title`, `content`, `type`, `cover_url`, `resource_url`, `like_count`, `collect_count`) VALUES
 (2, '午后窗边',   '一幅记录午后光影的插画。',       'image', NULL, NULL, 12, 5),
-(3, '雨夜钢琴曲', '一段即兴录制的钢琴音频片段。',    'audio', NULL, NULL, 8,  3);
+(3, '雨夜钢琴曲', '一段即兴录制的钢琴音频片段。',    'audio', NULL, NULL, 8,  3),
+(1, '霓虹残像', '雨后的霓虹街道，黑白影像里的赛博夜景。', 'image', '/uploads/seed/neon.jpg',     '/uploads/seed/neon.jpg',     0, 0),
+(2, '机械之眼', '机械义眼的特写练习，金属与光的冷峻质感。', 'image', '/uploads/seed/mech-eye.jpg',  '/uploads/seed/mech-eye.jpg',  0, 0),
+(1, '数据雨夜', '高架桥下的雨夜城市，雾气与灯光的层叠。',   'image', '/uploads/seed/data-rain.jpg', '/uploads/seed/data-rain.jpg', 0, 0),
+(2, '终端之光', '一台旧终端机的屏幕亮光，复古未来主义。',   'image', '/uploads/seed/terminal.jpg',  '/uploads/seed/terminal.jpg',  0, 0);
 
 -- 演示商品
 INSERT INTO `goods` (`name`, `cover`, `description`, `price`, `stock`, `status`) VALUES

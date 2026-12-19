@@ -17,7 +17,8 @@ ENV TZ=Asia/Shanghai \
     JAVA_OPTS="-Xms256m -Xmx512m"
 
 WORKDIR /app
-# 非 root 运行；上传目录预先建好并授权
+# 非 root 运行；上传目录与演示图片预先准备好并授权
+COPY uploads/seed /app/uploads/seed
 RUN groupadd -r gallery && useradd -r -g gallery gallery \
     && mkdir -p /app/uploads && chown -R gallery:gallery /app
 
