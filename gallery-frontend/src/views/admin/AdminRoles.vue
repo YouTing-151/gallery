@@ -87,7 +87,7 @@ function toggleGroup(g, v) {
 async function save() {
   try {
     await roleApi.updatePermissions(current.value.id, checked.value)
-    ElMessage.success('权限已保存')
+    ElMessage.success('权限已保存，对应用户会自动刷新权限')
     visible.value = false
     load()
   } catch (e) { /* 已提示 */ }

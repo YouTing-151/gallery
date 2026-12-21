@@ -14,6 +14,8 @@ import com.gallery.gallerybackend.mapper.RolePermissionMapper;
 import com.gallery.gallerybackend.service.RoleService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -106,7 +108,7 @@ public class RoleServiceImpl implements RoleService {
         rolePermissionMapper.deleteByRoleId(id);
         roleMapper.deleteById(id);
         // 角色被删，所有用户的授权快照都可能失效
-        userAuthorityCache.evictAll();
+        evictAllAfterCommit();
     }
 
     @Override
@@ -132,8 +134,23 @@ public class RoleServiceImpl implements RoleService {
         for (Permission permission : permissions) {
             rolePermissionMapper.insert(id, permission.getId());
         }
-        // 权限矩阵变更后立刻失效缓存，保证管理员改完权限下一次请求即生效
+        // 权限矩阵变更后立刻失效缓存，事务提交后再清一次，避免并发请求在提交前重新写入旧权限
+        evictAllAfterCommit();
+    }
+
+    /**
+     * 清理全站授权缓存；若当前处于事务中，提交后再补清一次，消除提交窗口内的旧快照
+     */
+    private void evictAllAfterCommit() {
         userAuthorityCache.evictAll();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    userAuthorityCache.evictAll();
+                }
+            });
+        }
     }
 
     @Override

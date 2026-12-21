@@ -4,8 +4,8 @@
       <div class="hero-main">
         <h1 class="hero-title">GALLERY</h1>
         <div class="hero-ops">
-          <!-- 打赏是访客对博主的支持：博主本人（不能给自己打赏）和后台员工不显示此按钮 -->
-          <el-button v-if="!user.isStaff" type="primary" @click="onReward">打赏一杯茶</el-button>
+          <!-- 游客显示按钮用于引导登录；已登录账号按 reward:create 权限显示，博主不能给自己打赏 -->
+          <el-button v-if="canReward" type="primary" @click="onReward">打赏一杯茶</el-button>
           <!-- 直接私信博主：不用知道博主ID -->
           <el-button v-if="!user.isStaff" @click="onMessageBlogger">私信博主</el-button>
           <el-button @click="$router.push('/shop')">去小店逛逛</el-button>
@@ -58,7 +58,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { goodsApi, messageApi, noticeApi, rewardApi, workApi } from '../api'
@@ -69,6 +69,13 @@ const user = useUserStore()
 const works = ref([])
 const goods = ref([])
 const notices = ref([])
+
+// 游客保留打赏入口引导登录；已登录账号必须拥有 reward:create 权限，博主本人除外
+const canReward = computed(() => {
+  if (!user.isLogin) return true
+  if (user.roleCode === 'blogger') return false
+  return (user.profile?.permissions || []).includes('reward:create')
+})
 
 onMounted(async () => {
   // 以下都是「取不到也不影响浏览」的数据，静默降级，不弹错误提示
@@ -111,6 +118,10 @@ async function onReward() {
   // 博主不能给自己打赏（后端也会拦截）
   if (user.roleCode === 'blogger') {
     ElMessage.warning('博主不能给自己打赏')
+    return
+  }
+  if (!(user.profile?.permissions || []).includes('reward:create')) {
+    ElMessage.warning('当前账号没有打赏权限')
     return
   }
   try {

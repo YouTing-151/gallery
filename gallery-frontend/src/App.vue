@@ -107,15 +107,34 @@ const fabLabel = computed(() => ({
 const initial = computed(() => (user.profile?.nickname || user.profile?.account || 'U').slice(0, 1).toUpperCase())
 
 let unreadTimer = null
+let profileTimer = null
+function refreshProfileIfVisible() {
+  if (user.isLogin && localStorage.getItem('token') && document.visibilityState === 'visible') {
+    user.loadProfile().catch(() => {})
+  }
+}
 onMounted(() => {
   user.loadProfile().catch(() => {})
   if (user.isLogin) user.loadUnread()
   unreadTimer = setInterval(() => { if (user.isLogin) user.loadUnread() }, 30000)
+  // 角色权限被博主修改后，已登录用户无需重新登录也能自动拿到新权限
+  profileTimer = setInterval(refreshProfileIfVisible, 10000)
+  window.addEventListener('focus', refreshProfileIfVisible)
+  document.addEventListener('visibilitychange', refreshProfileIfVisible)
 })
-onUnmounted(() => { if (unreadTimer) clearInterval(unreadTimer) })
+onUnmounted(() => {
+  if (unreadTimer) clearInterval(unreadTimer)
+  if (profileTimer) clearInterval(profileTimer)
+  window.removeEventListener('focus', refreshProfileIfVisible)
+  document.removeEventListener('visibilitychange', refreshProfileIfVisible)
+})
 watch(() => user.isLogin, (loggedIn) => {
   if (loggedIn) user.loadUnread()
   else user.unreadCount = 0
+})
+// 切换页面时也刷新一次权限清单，菜单和按钮按最新权限渲染
+watch(() => route.path, () => {
+  if (user.isLogin && localStorage.getItem('token')) user.loadProfile().catch(() => {})
 })
 
 const nickVisible = ref(false)
